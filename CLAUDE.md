@@ -17,7 +17,7 @@ Contexto para o Claude Code trabalhar neste projeto.
 - `ferramentas/extrair-eac.js` – gera o `eac-rs.js` a partir do PDF da AIP (instruções no topo do arquivo).
 - `CHANGELOG.md` – histórico de versões.
 - `manifest.webmanifest` + `icones/` (v19) – nome, cores e ícone para instalar o site como app (Edge/Chrome no computador, tela inicial no celular). Ícones gerados por `node ferramentas/gerar-icones.js`. Sem service worker (decisão do Marcelo, 26/11/2026: app instalável offline e artefato do Claude foram descartados – o artefato não mostra fundo do mapa nem tem localização).
-- Quadro "Dados para o SARPAS" (v20, no fim do index.html): ditado por voz (Web Speech API, pt-BR; Chrome/Edge) + botão "Copiar para o SARPAS" que monta um texto na ordem das etapas do SARPAS. O Marcelo cola o texto na conversa e o Claude preenche o SARPAS no Chrome dele (claude-in-chrome) **até a etapa Verificação, sem clicar em Enviar Solicitação** – o envio é sempre do Marcelo (ICA 100-40, Art. 58).
+- Quadro "Dados para o SARPAS" (ditado por voz + texto para o Claude preencher o SARPAS) existiu nas v20–v21 e foi **removido na v22** (decisão do Marcelo, 15/12/2026): ele quer resolver tudo pelo celular, sem computador ligado. Também recusou guia de preenchimento com botões de copiar e script de preenchimento (Tampermonkey/Userscripts). Não propor de novo sem ele pedir.
 - PDFs da AIP/cartas ficam na pasta só para consulta (o `.gitignore` não deixa irem para o GitHub).
 
 ## Regras de cálculo (resumo)

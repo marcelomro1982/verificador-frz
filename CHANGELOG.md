@@ -1,5 +1,8 @@
 # Histórico de versões
 
+## v22 – 15/12/2026
+- Removido o quadro "Dados para o SARPAS" (ditado por voz e botão "Copiar para o SARPAS") das v20 e v21, por decisão do Marcelo: sem o computador ligado ele não resolve, e o objetivo é usar tudo pelo celular. A página volta a ser igual à v19 (só muda o número da versão).
+
 ## v21 – 15/12/2026
 - **Correção:** o botão "Copiar para o SARPAS" usava os dados da última vez em que se clicou em Verificar; se a altura ou o raio fossem mudados depois, o texto saía com os valores antigos (ex.: 0 ft e 0 m). Agora o botão refaz a verificação com o que está nos campos no momento da cópia.
 - O botão avisa se faltar a altura (o SARPAS não aceita 0) ou se o raio do círculo for menor que 5 m (mínimo do SARPAS).
