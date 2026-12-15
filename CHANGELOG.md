@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## v20 – 15/12/2026
+- **Quadro "Dados para o SARPAS"**: campo para falar (botão 🎤, ditado em português no Chrome/Edge) ou digitar o que o verificador não tem – aeronave, perfil, nome da operação, datas e horários. No iPhone, usar o microfone do teclado. O texto fica guardado neste navegador.
+- **Botão "Copiar para o SARPAS"**: junta a área (círculo ou polígono, em graus/minutos/segundos com 2 casas), ponto de referência, altura em ft e m, datas, o texto falado e o resultado do verificador, na ordem das etapas do SARPAS. É para colar na conversa com o Claude, que preenche o SARPAS no Chrome do Marcelo até a tela de verificação. O envio final é sempre do Marcelo (ICA 100-40, Art. 58).
+- Etapas do SARPAS (mapeadas em 15/12/2026): Dados → Local → Ref. → Altura → Datas → Períodos → (Docs, só aeronave profissional) → Verif.
+
 ## v19 – 26/11/2026
 - **Ícone próprio** (anéis das FRZ com um drone branco), na aba do navegador e quando o site é instalado como app no computador (Edge: ⋯ → Aplicativos → "Instalar este site como um aplicativo"; Chrome: ⋮ → Transmitir, salvar e compartilhar → "Criar atalho…" → "Abrir como janela") ou adicionado à tela inicial do celular.
 - Arquivos novos: `manifest.webmanifest` (nome e cores do app), pasta `icones/` e `ferramentas/gerar-icones.js` (gera os ícones).

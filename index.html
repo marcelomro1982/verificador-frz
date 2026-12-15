@@ -47,6 +47,15 @@
   .btns{display:grid;grid-template-columns:2fr 1fr;gap:10px}
   .btn.sec{background:#fff;color:var(--accent);border:1px solid var(--accent)}
   .btn.sec:hover{background:#eef3f8}
+  /* Dados para o SARPAS (v20) */
+  #sarpasCard textarea{font:14px "IBM Plex Sans",system-ui,sans-serif}
+  .microw{display:flex;gap:8px;align-items:center;margin:8px 0 4px;flex-wrap:wrap}
+  .mic{border:1px solid var(--accent);background:#fff;color:var(--accent);border-radius:20px;padding:7px 14px;font:600 14px "IBM Plex Sans",system-ui,sans-serif;cursor:pointer}
+  .mic:hover{background:#eef3f8}
+  .mic.ouvindo{background:var(--bad);border-color:var(--bad);color:#fff}
+  #micStatus{font-size:12px;color:var(--muted)}
+  #sarpasTexto{margin-top:8px;font:12px "IBM Plex Mono",monospace;background:#f7f6f2}
+  #sarpasOk{font-size:13px;color:var(--ok);margin-top:6px;min-height:1em}
   .err{color:var(--bad);font-size:13px;margin-top:6px;min-height:1em}
   .verdict{border-radius:8px;padding:16px 18px;margin-bottom:14px;border:1px solid}
   .verdict .big{font-size:20px;font-weight:700;margin-bottom:4px}
@@ -127,7 +136,7 @@
 <header>
   <h1>Verificador FRZ e Áreas Restritas – RS</h1>
   <span class="sub">Consulta rápida: o voo do drone entra em Zona de Restrição de Voo? Precisa de Termo de Coordenação?</span>
-  <span class="ver">v19 · 26/11/2026</span>
+  <span class="ver">v20 · 15/12/2026</span>
 </header>
 
 <main>
@@ -198,6 +207,22 @@
         <button class="btn sec" type="button" id="limpar">Limpar dados</button>
       </div>
     </form>
+
+    <div class="card" style="margin-top:14px" id="sarpasCard">
+      <h2>Dados para o SARPAS</h2>
+      <div class="hint" style="margin:0 0 6px">Fale ou digite o que o verificador não tem. Exemplo: <i>"Aeronave Mini 4 Pro, perfil padrão, VLOS, nome da operação inspeção da antena, dia 20 de dezembro das 10 às 11 horas"</i>.</div>
+      <label for="sarpasVoz">Aeronave, perfil, nome da operação, datas e horários</label>
+      <div class="microw">
+        <button type="button" class="mic" id="btnMic">🎤 Falar</button>
+        <span id="micStatus"></span>
+      </div>
+      <textarea id="sarpasVoz" rows="4" placeholder="Toque em 🎤 Falar ou digite aqui"></textarea>
+      <div class="hint" id="micDica">No iPhone, toque no campo e use o microfone do teclado.</div>
+      <button class="btn" type="button" id="btnCopiarSarpas">Copiar para o SARPAS</button>
+      <div id="sarpasOk" role="status"></div>
+      <textarea id="sarpasTexto" rows="10" readonly hidden></textarea>
+      <div class="hint">Cole o texto copiado na conversa com o Claude. Ele preenche o SARPAS no seu Chrome até a tela de verificação. <b>Quem confere e clica em "Enviar Solicitação" é você</b> (ICA 100-40, Art. 58: a veracidade das informações é responsabilidade do solicitante).</div>
+    </div>
 
     <div class="card" style="margin-top:14px" id="filtroCard">
       <h2>Filtro das áreas (EAC)</h2>
@@ -275,8 +300,8 @@
   </section>
 </main>
 
-<script src="eac-rs.js?v=19"></script>
-<script src="frz.js?v=19"></script>
+<script src="eac-rs.js?v=20"></script>
+<script src="frz.js?v=20"></script>
 <script>
 const $ = id => document.getElementById(id);
 const COR = ['#b3261e','#e5483f','#f08c2a','#f2d03b','#8ccbe8'];
@@ -525,6 +550,10 @@ function verificar(){
   const gm = `https://www.google.com/maps?q=${c.lat.toFixed(6)},${c.lon.toFixed(6)}`;
   const pz = analisePrazo({ perfilId, alt, areaKm2, proibida: eP.length > 0,
     intersecao: dentro.length > 0 || eR.length > 0, talvez: indef.length > 0 || eI.length > 0, inicio: $('inicio').value });
+  estado.ultimo = { formato: poli ? 'poli' : 'circ', lat: c.lat, lon: c.lon, raio, poli, alt, perfilId, areaKm2,
+    veredito: big, prazo: pz.titulo + ' – ' + pz.txt.replace(/<span class="hint">[\s\S]*?<\/span>/g, '').trim(), inicio: $('inicio').value,
+    frz: res.filter(r => r.status !== 'fora').map(r => r.ad.id + ' (' + (r.status === 'dentro' ? 'entra' : 'confirmar') + ')'),
+    eac: eac.map(e => e.a.id + ' (' + e.status + ')') };
   $('out').innerHTML = `
     <div class="verdict ${cls}"><div class="big">${big}</div><div class="txt">${txt}</div></div>
     <div class="prazo ${pz.cls}"><b>${pz.titulo}</b><br>${pz.txt}</div>
@@ -850,6 +879,7 @@ $('map').addEventListener('click', ev => {
 $('eacFonte').textContent = 'fonte: ' + EAC_FONTE;
 montarFiltro();
 $('limpar').addEventListener('click', () => {
+  estado.ultimo = null; $('sarpasTexto').hidden = true; $('sarpasOk').textContent = '';
   $('coord').value = ''; $('vertices').value = ''; $('gpsInfoCirc').textContent = ''; $('gpsInfoPoli').textContent = ''; if(marcaGps && mapa){ mapa.removeLayer(marcaGps); marcaGps = null; } $('errPoli').textContent = ''; estado.poli = null;
   $('alt').value = 0; dicaAlt();
   $('raio').value = 0;
@@ -937,6 +967,97 @@ if(typeof L !== 'undefined'){
   $('mapHint').textContent = 'Sem internet: mostrando o mapa desenhado simples (sem satélite). Use o link "ver no Google Maps" do resultado para conferir o local.';
 }
 desenhar();
+</script>
+<script>
+// ===== Dados para o SARPAS (v20): ditado por voz + texto organizado para o Claude preencher o SARPAS =====
+(function(){
+  const $ = id => document.getElementById(id);
+  // rascunho do que foi falado/digitado fica guardado neste navegador
+  try { const r = localStorage.getItem('sarpasVoz'); if(r) $('sarpasVoz').value = r; } catch(e){}
+  $('sarpasVoz').addEventListener('input', () => { try { localStorage.setItem('sarpasVoz', $('sarpasVoz').value); } catch(e){} });
+
+  // Ditado: Chrome e Edge (Web Speech API). Onde não existir, fica só o campo de texto.
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let rec = null, ouvindo = false, base = '';
+  if(!SR){ $('btnMic').hidden = true; $('micDica').textContent = 'Este navegador não tem ditado. Digite, ou toque no campo e use o microfone do teclado (celular).'; }
+  else {
+    $('micDica').textContent = 'Fale com calma. Ao terminar, toque em ⏹ Parar e confira o texto. No iPhone, use o microfone do teclado.';
+    rec = new SR(); rec.lang = 'pt-BR'; rec.continuous = true; rec.interimResults = true;
+    rec.onresult = ev => {
+      let fin = '', parcial = '';
+      for(let i = ev.resultIndex; i < ev.results.length; i++){ const t = ev.results[i][0].transcript; if(ev.results[i].isFinal) fin += t; else parcial += t; }
+      if(fin){ base = (base ? base.replace(/\s+$/,'') + ' ' : '') + fin.trim(); }
+      $('sarpasVoz').value = base + (parcial ? ' ' + parcial : '');
+    };
+    rec.onerror = ev => {
+      $('micStatus').textContent = ev.error === 'not-allowed' || ev.error === 'service-not-allowed'
+        ? 'Microfone bloqueado. Libere o microfone para este site (ícone do cadeado na barra de endereço).'
+        : ev.error === 'no-speech' ? 'Não ouvi nada. Tente de novo.' : 'Erro no ditado (' + ev.error + '). Pode digitar.';
+    };
+    rec.onend = () => { ouvindo = false; $('btnMic').textContent = '🎤 Falar'; $('btnMic').classList.remove('ouvindo');
+      $('sarpasVoz').value = base; try { localStorage.setItem('sarpasVoz', base); } catch(e){}
+      if(!/Microfone|Erro|Não ouvi/.test($('micStatus').textContent)) $('micStatus').textContent = ''; };
+    $('btnMic').addEventListener('click', () => {
+      if(ouvindo){ rec.stop(); return; }
+      base = $('sarpasVoz').value.trim(); $('micStatus').textContent = 'Ouvindo… fale agora.';
+      try { rec.start(); ouvindo = true; $('btnMic').textContent = '⏹ Parar'; $('btnMic').classList.add('ouvindo'); }
+      catch(e){ $('micStatus').textContent = 'Não foi possível ligar o microfone. Pode digitar.'; }
+    });
+  }
+
+  // Coordenada em graus, minutos e segundos (com 2 casas nos segundos), como o SARPAS pede
+  function gms(v, pos, neg, grausDig){
+    const h = v < 0 ? neg : pos; v = Math.abs(v);
+    let g = Math.floor(v), mF = (v - g) * 60, m = Math.floor(mF), s = Math.round((mF - m) * 6000) / 100;
+    if(s >= 60){ s = 0; m++; } if(m >= 60){ m = 0; g++; }
+    return String(g).padStart(grausDig, '0') + '° ' + String(m).padStart(2, '0') + "' " + s.toFixed(2).replace('.', ',').padStart(5, '0') + '" ' + h;
+  }
+  const par = (la, lo) => 'LAT ' + gms(la, 'N', 'S', 2) + '  |  LNG ' + gms(lo, 'E', 'W', 3) + '  (' + la.toFixed(6) + ', ' + lo.toFixed(6) + ')';
+  const nf = (v, d) => v.toLocaleString('pt-BR', { maximumFractionDigits: d });
+
+  function montarTexto(){
+    const u = estado.ultimo;
+    const L = ['SOLICITAÇÃO SARPAS – dados do Verificador FRZ (' + document.querySelector('.ver').textContent.trim() + ')', ''];
+    L.push('ETAPA 1 – DADOS DO VOO');
+    L.push('Tipo de operação no verificador: ' + PERFIS[u.perfilId].nome + ' (no SARPAS: "Perfil da Operação")');
+    L.push('Falado/digitado pelo piloto: ' + ($('sarpasVoz').value.trim() || '(nada – informar aeronave, nome da operação e datas)'));
+    L.push('');
+    L.push('ETAPA 2 – LOCAL');
+    if(u.formato === 'poli'){
+      L.push('Formato: POLÍGONO com ' + u.poli.length + ' pontos (na ordem do contorno) – área ' + nf(u.areaKm2, 2) + ' km²');
+      u.poli.forEach((p, i) => L.push('  Ponto ' + (i + 1) + ': ' + par(p[0], p[1])));
+    } else {
+      L.push('Formato: CÍRCULO – raio ' + nf(u.raio, 1) + ' m');
+      L.push('  Centro: ' + par(u.lat, u.lon));
+    }
+    L.push('');
+    L.push('ETAPA 3 – PONTO DE REFERÊNCIA: centro da área ("Referência no centro")');
+    L.push('  ' + par(u.lat, u.lon));
+    L.push('');
+    L.push('ETAPA 4 – ALTURA: ' + nf(u.alt, 1) + ' ft AGL (' + nf(u.alt * 0.3048, 1) + ' m AGL)');
+    L.push('');
+    L.push('ETAPA 5 – DATAS: ' + (u.inicio ? 'início informado no verificador ' + u.inicio.replace('T', ' ') + ' (horário de Brasília)' : 'ver o texto falado/digitado acima'));
+    L.push('');
+    L.push('RESULTADO DO VERIFICADOR (orientação prévia):');
+    L.push('  ' + u.veredito.replace(/<[^>]*>/g, ''));
+    L.push('  Prazo: ' + u.prazo.replace(/<[^>]*>/g, ''));
+    if(u.frz.length) L.push('  FRZ: ' + u.frz.join(', '));
+    if(u.eac.length) L.push('  Áreas P/R/D: ' + u.eac.join(', '));
+    L.push('');
+    L.push('Claude: preencher o SARPAS até a etapa "Verificação" e PARAR. Não clicar em "Enviar Solicitação".');
+    return L.join('\n');
+  }
+
+  $('btnCopiarSarpas').addEventListener('click', () => {
+    if(!estado.ultimo){ $('sarpasOk').style.color = 'var(--bad)'; $('sarpasOk').textContent = 'Primeiro marque a área e clique em Verificar.'; return; }
+    const t = montarTexto(), caixa = $('sarpasTexto');
+    caixa.value = t; caixa.hidden = false;
+    const ok = () => { $('sarpasOk').style.color = 'var(--ok)'; $('sarpasOk').textContent = '✓ Copiado. Cole na conversa com o Claude.'; };
+    const manual = () => { caixa.focus(); caixa.select(); let feito = false; try { feito = document.execCommand('copy'); } catch(e){}
+      if(feito) ok(); else { $('sarpasOk').style.color = 'var(--warn)'; $('sarpasOk').textContent = 'Texto selecionado abaixo: copie com Ctrl+C (ou segure o dedo e "Copiar").'; } };
+    if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, manual); else manual();
+  });
+})();
 </script>
 </body>
 </html>

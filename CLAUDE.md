@@ -17,6 +17,7 @@ Contexto para o Claude Code trabalhar neste projeto.
 - `ferramentas/extrair-eac.js` – gera o `eac-rs.js` a partir do PDF da AIP (instruções no topo do arquivo).
 - `CHANGELOG.md` – histórico de versões.
 - `manifest.webmanifest` + `icones/` (v19) – nome, cores e ícone para instalar o site como app (Edge/Chrome no computador, tela inicial no celular). Ícones gerados por `node ferramentas/gerar-icones.js`. Sem service worker (decisão do Marcelo, 26/11/2026: app instalável offline e artefato do Claude foram descartados – o artefato não mostra fundo do mapa nem tem localização).
+- Quadro "Dados para o SARPAS" (v20, no fim do index.html): ditado por voz (Web Speech API, pt-BR; Chrome/Edge) + botão "Copiar para o SARPAS" que monta um texto na ordem das etapas do SARPAS. O Marcelo cola o texto na conversa e o Claude preenche o SARPAS no Chrome dele (claude-in-chrome) **até a etapa Verificação, sem clicar em Enviar Solicitação** – o envio é sempre do Marcelo (ICA 100-40, Art. 58).
 - PDFs da AIP/cartas ficam na pasta só para consulta (o `.gitignore` não deixa irem para o GitHub).
 
 ## Regras de cálculo (resumo)
@@ -39,7 +40,14 @@ Contexto para o Claude Code trabalhar neste projeto.
 - Ao mudar a lógica, rodar os testes e atualizar `CHANGELOG.md`.
 - Versionar: subir a versão (v2 → v3…) no cabeçalho do `index.html` e no CHANGELOG, com data. Trocar também o `?v=` dos `<script src="frz.js?v=…">` e `eac-rs.js?v=…` (evita o navegador usar cópia antiga).
 
+## SARPAS (formulário "Solicitar voo", mapeado em 15/12/2026)
+- Abre em dasa.decea.mil.br/sarpas/solicitacao a partir de sarpas.decea.mil.br/dashboard → "Solicitar voo". O Marcelo já fica logado no Chrome; **nunca digitar senha**.
+- Etapas: 1 Dados (Em proveito de, Pilotos, Aeronaves, Perfil, VLOS/BVLOS, Nome da operação, Observações – a aprovação automática não lê Observações) → 2 Local (Círculo com raio em m, ou Polígono; coordenadas G/M/S com hemisfério) → 3 Ref. (ponto de referência; botão "Referência no centro"; altitude do terreno opcional) → 4 Altura (m ou ft AGL) → 5 Datas (início/término BRT ou UTC; operação contínua ou em dias específicos) → 6 Períodos → (Docs, só com aeronave profissional) → 7 Verif. (análise preliminar + Enviar Solicitação).
+- Aeronaves do Marcelo (cadastro no SARPAS; matrículas não ficam aqui porque o repositório é público): Avata 2 e Mini 4 Pro (profissionais); Neo 2 e Neo (recreativas). Aeronave recreativa → só perfil Recreativo (máx. 200 ft, raio máx. 300 m).
+- O SARPAS lista um conflito de FRZ **por pista** (teste 15/12/2026 no DTCEA-SM: 2 conflitos SBSM = 11/29 e 02/20).
+
 ## Pendências
+8. **Perfil Recreativo com FRZ:** no teste de 15/12/2026 o SARPAS negou automaticamente ("o perfil Voo Recreativo não é elegível para análise técnica humana nem para mitigação"). O verificador ainda diz "Termo de Coordenação obrigatório" nesse caso. Antes de mudar: achar a base na ICA 100-40 (não inventar) e confirmar com o Marcelo.
 1. ~~Validar a regra da altura no SARPAS~~ – feito na v8 (19/11/2026): no piso exato não entra; acima entra. Observação: no teste a 105 ft o SARPAS listou **2 conflitos SBSM (61 m/200 ft)** – o Marcelo confirmou que o SARPAS ainda considera a RWY 02/20 – desde a v18 (25/11/2026) o verificador também considera a 02/20.
 2. ~~Limite externo dos setores E/J~~ – resolvido na prática (v4): nesse anel a FRZ começa em 400 ft; abaixo disso não entra. O limite externo continua sem definição na norma, mas só importa para voo com 400 ft ou mais.
 3. Cabeceiras do SJRG (Rio Grande) – desconsiderada por decisão do Marcelo (19/11/2026).
