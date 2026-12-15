@@ -136,7 +136,7 @@
 <header>
   <h1>Verificador FRZ e Áreas Restritas – RS</h1>
   <span class="sub">Consulta rápida: o voo do drone entra em Zona de Restrição de Voo? Precisa de Termo de Coordenação?</span>
-  <span class="ver">v20 · 15/12/2026</span>
+  <span class="ver">v21 · 15/12/2026</span>
 </header>
 
 <main>
@@ -300,8 +300,8 @@
   </section>
 </main>
 
-<script src="eac-rs.js?v=20"></script>
-<script src="frz.js?v=20"></script>
+<script src="eac-rs.js?v=21"></script>
+<script src="frz.js?v=21"></script>
 <script>
 const $ = id => document.getElementById(id);
 const COR = ['#b3261e','#e5483f','#f08c2a','#f2d03b','#8ccbe8'];
@@ -1049,7 +1049,13 @@ desenhar();
   }
 
   $('btnCopiarSarpas').addEventListener('click', () => {
-    if(!estado.ultimo){ $('sarpasOk').style.color = 'var(--bad)'; $('sarpasOk').textContent = 'Primeiro marque a área e clique em Verificar.'; return; }
+    // v21: sempre refaz a verificação com o que está nos campos agora (altura, raio, área, tipo, início)
+    estado.ultimo = null; verificar();
+    if(!estado.ultimo){ $('sarpasOk').style.color = 'var(--bad)'; $('sarpasOk').textContent = 'Confira a coordenada ou os pontos da área (veja a mensagem em vermelho acima).'; return; }
+    const falta = [];
+    if(!(estado.ultimo.alt > 0)) falta.push('a altura máxima (o SARPAS não aceita 0)');
+    if(estado.ultimo.formato === 'circ' && estado.ultimo.raio < 5) falta.push('o raio (no SARPAS o mínimo é 5 m)');
+    if(falta.length){ $('sarpasOk').style.color = 'var(--bad)'; $('sarpasOk').textContent = 'Falta preencher ' + falta.join(' e ') + '.'; return; }
     const t = montarTexto(), caixa = $('sarpasTexto');
     caixa.value = t; caixa.hidden = false;
     const ok = () => { $('sarpasOk').style.color = 'var(--ok)'; $('sarpasOk').textContent = '✓ Copiado. Cole na conversa com o Claude.'; };

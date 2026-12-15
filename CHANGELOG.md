@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## v21 – 15/12/2026
+- **Correção:** o botão "Copiar para o SARPAS" usava os dados da última vez em que se clicou em Verificar; se a altura ou o raio fossem mudados depois, o texto saía com os valores antigos (ex.: 0 ft e 0 m). Agora o botão refaz a verificação com o que está nos campos no momento da cópia.
+- O botão avisa se faltar a altura (o SARPAS não aceita 0) ou se o raio do círculo for menor que 5 m (mínimo do SARPAS).
+
 ## v20 – 15/12/2026
 - **Quadro "Dados para o SARPAS"**: campo para falar (botão 🎤, ditado em português no Chrome/Edge) ou digitar o que o verificador não tem – aeronave, perfil, nome da operação, datas e horários. No iPhone, usar o microfone do teclado. O texto fica guardado neste navegador.
 - **Botão "Copiar para o SARPAS"**: junta a área (círculo ou polígono, em graus/minutos/segundos com 2 casas), ponto de referência, altura em ft e m, datas, o texto falado e o resultado do verificador, na ordem das etapas do SARPAS. É para colar na conversa com o Claude, que preenche o SARPAS no Chrome do Marcelo até a tela de verificação. O envio final é sempre do Marcelo (ICA 100-40, Art. 58).
