@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## v23 – 16/12/2026
+- **Correção (área em círculo):** até a v22 o círculo era testado só no centro e em 2 anéis de 24 pontos (um a cada 15°). Se a FRZ encostasse na borda **entre** dois pontos, o verificador dizia "não entra" e o SARPAS dizia "entra". Agora o círculo é testado como o polígono: borda a cada 5 m (ou menos) e uma grade no interior, e vale o pior caso.
+- Caso real achado no teste: círculo de 300 m perto da cabeceira 29 da SBSM, a 250 ft – a borda toca o setor G (FRZ a partir de 100 ft); a v22 dava "não entra", a v23 dá "Termo de Coordenação obrigatório". Novo teste em `testes/teste-frz.js`.
+- As áreas proibidas/restritas/perigosas não mudam: já eram calculadas de forma exata.
+
 ## v22 – 15/12/2026
 - Removido o quadro "Dados para o SARPAS" (ditado por voz e botão "Copiar para o SARPAS") das v20 e v21, por decisão do Marcelo: sem o computador ligado ele não resolve, e o objetivo é usar tudo pelo celular. A página volta a ser igual à v19 (só muda o número da versão).
 

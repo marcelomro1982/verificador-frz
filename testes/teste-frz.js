@@ -124,3 +124,14 @@ console.log(`${okP}/5 testes de polígono OK`);
   const r = f.avaliar(lat, lon, 0, 10, 'recreativa').find(x => x.ad.id === 'SBSM');
   assert.strictEqual(r.pior.zona, 'ZAD'); assert.strictEqual(r.pior.setor, 'F'); assert.strictEqual(r.pior.cab, '02'); assert.strictEqual(r.status, 'dentro');
   console.log('1/1 teste da RWY 02/20 OK'); }
+
+// ===== Círculo: borda a cada ≤ 5 m (v23) =====
+// Caso real achado em 16/12/2026: círculo de 300 m perto da cabeceira 29 da SBSM, a 250 ft.
+// A borda encosta no setor G (ZAD, FRZ a partir de 100 ft) entre dois dos 24 pontos antigos:
+// até a v22 dava "fora"; o certo é "dentro".
+{ const r = f.avaliar(-29.731401, -53.635608, 300, 250, 'padrao').find(x => x.ad.id === 'SBSM');
+  assert.strictEqual(r.pior.zona, 'ZAD'); assert.strictEqual(r.pior.cab, '29'); assert.strictEqual(r.pior.setor, 'G');
+  assert.strictEqual(r.status, 'dentro', 'círculo que encosta no setor G entre os pontos antigos');
+  // o mesmo centro sem raio continua fora (a FRZ só é tocada pela borda)
+  assert.strictEqual(f.avaliar(-29.731401, -53.635608, 0, 250, 'padrao').find(x => x.ad.id === 'SBSM').status, 'fora');
+  console.log('1/1 teste da borda do círculo OK'); }

@@ -196,6 +196,18 @@ function amostrasPoligono(lat0, lon0, poly) {
   return pts;
 }
 
+// Pontos de amostra do círculo (centro cx, cy e raio em metros): borda a cada ≤ 5 m
+// (a parte mais crítica fica sempre na borda) e uma grade no interior – o mesmo critério do polígono.
+function amostrasCirculo(cx, cy, raio) {
+  const pts = [];
+  const per = 2 * Math.PI * raio, passo = Math.max(5, per / 4000);
+  const n = Math.max(24, Math.ceil(per / passo));
+  for (let k = 0; k < n; k++) { const a = 2 * Math.PI * k / n; pts.push([cx + raio * Math.cos(a), cy + raio * Math.sin(a)]); }
+  const g = Math.max(10, 2 * raio / 80);
+  for (let x = -raio + g / 2; x < raio; x += g) for (let y = -raio + g / 2; y < raio; y += g) if (x * x + y * y <= raio * raio) pts.push([cx + x, cy + y]);
+  return pts;
+}
+
 // Avalia operação: ponto central + raio (m) + altura (ft) + perfil
 // Se "poligono" for informado, a área de voo é o polígono (lat/lon = centro do polígono; raio é ignorado).
 function avaliar(lat, lon, raio, alturaFt, perfilId, poligono) {
@@ -208,12 +220,10 @@ function avaliar(lat, lon, raio, alturaFt, perfilId, poligono) {
     if (dARP > (ad.tipo === 'HP' ? 8000 : 20000) + raio) continue;
     if (ad.incompleto) { res.push({ ad, dARP, incompleto: true, status: dARP < 8000 ? 'indef' : 'fora' }); continue; }
     const col = colunaDe(ad, perfilId);
-    // círculo: centro + 2 anéis de 24 pontos; polígono: contorno + interior
+    // círculo e polígono: contorno a cada ≤ 5 m + grade no interior (v23; até a v22 o círculo usava só 2 anéis de 24 pontos)
     const pts = [[cx, cy]];
     if (ehPoli) pts.push(...amostrasPoligono(ad.lat0, ad.lon0, poligono));
-    else if (raio > 0) for (const rr of [raio, raio / 2]) for (let k = 0; k < 24; k++) {
-      const a = k * Math.PI / 12; pts.push([cx + rr*Math.cos(a), cy + rr*Math.sin(a)]);
-    }
+    else if (raio > 0) pts.push(...amostrasCirculo(cx, cy, raio));
     let pior = null, centro = null;
     for (const [px, py] of pts) {
       const c = classificaXY(ad, px, py, col);

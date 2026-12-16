@@ -27,7 +27,7 @@ Contexto para o Claude Code trabalhar neste projeto.
 - **Entra em FRZ** quando a altura máxima **passa** do piso do anel (> piso); no anel A/F (desde o solo) sempre entra. Conferido no SARPAS em 19/11/2026 (SBSM setor B: 100 ft aprovado, 105 ft conflito).
 - Áreas P/R/D com limite inferior em AGL: por segurança continua "≥" (não conferido no SARPAS).
 - Último anel (E/J): FRZ a partir de 400 ft; até 400 ft não entra; acima → "confirmar no SARPAS" (limite externo não definido).
-- Área com raio: amostra centro + 2 anéis de 24 pontos e usa o pior caso.
+- Área com raio (v23): centro + borda a cada ≤ 5 m + grade no interior (`amostrasCirculo`), pior caso – igual ao polígono. Até a v22 eram só 2 anéis de 24 pontos e a FRZ podia passar entre eles ("não entra" errado).
 - Filtro das áreas EAC (v14): só esconde no mapa; o resultado considera SEMPRE todas as áreas (decisão do Marcelo, 19/11/2026).
 - Área em polígono (v13): FRZ pelo contorno (pontos a cada ≤ 5 m) + grade no interior, pior caso; áreas P/R/D por interseção exata dos lados; prazo "> 100 km²" usa a área do polígono.
 - SBSM RWY 02/20 está fechada (SUP N0057, até 26/04/2029), mas o SARPAS continua usando ela nas FRZ. **Decisão do Marcelo (25/11/2026, v18):** considerar a 02/20 igual ao SARPAS. (Até a v17 ela ficava de fora, por decisão de 19/11/2026.)
