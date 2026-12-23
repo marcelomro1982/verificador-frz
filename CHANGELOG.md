@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## v24 – 23/12/2026
+- **Novo aviso para voo recreativo em FRZ:** quando o tipo é Recreativa e o voo entra em FRZ, a página avisa que o SARPAS negou automaticamente um voo assim no teste de 15/12/2026 (SBSM), sem análise humana.
+- O resultado continua "Termo de Coordenação obrigatório" (ICA 100-40, Art. 28). Nenhum artigo da ICA 100-40/2026 proíbe voo recreativo em FRZ: a negativa é comportamento do sistema SARPAS. O cálculo das FRZ não mudou.
+- Não testado no SARPAS: voo recreativo em área restrita. Por isso o aviso só aparece para FRZ.
+
 ## v23 – 16/12/2026
 - **Correção (área em círculo):** até a v22 o círculo era testado só no centro e em 2 anéis de 24 pontos (um a cada 15°). Se a FRZ encostasse na borda **entre** dois pontos, o verificador dizia "não entra" e o SARPAS dizia "entra". Agora o círculo é testado como o polígono: borda a cada 5 m (ou menos) e uma grade no interior, e vale o pior caso.
 - Caso real achado no teste: círculo de 300 m perto da cabeceira 29 da SBSM, a 250 ft – a borda toca o setor G (FRZ a partir de 100 ft); a v22 dava "não entra", a v23 dá "Termo de Coordenação obrigatório". Novo teste em `testes/teste-frz.js`.

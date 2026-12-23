@@ -8,7 +8,7 @@ Contexto para o Claude Code trabalhar neste projeto.
 - O SARPAS (DECEA) continua sendo a palavra final. Esta ferramenta é **orientação prévia**.
 
 ## Arquivos
-- `index.html` – a página (abre direto no navegador). Carrega `frz.js` e o Leaflet (mapa de satélite, via cdnjs; sem internet usa o mapa desenhado simples).
+- `index.html` – a página (abre direto no navegador; publicada em https://marcelomro1982.github.io/verificador-frz/). Carrega `frz.js` e o Leaflet (mapa de satélite, via cdnjs; sem internet usa o mapa desenhado simples).
 - `frz.js` – toda a lógica: dados dos aeródromos, tabelas da ICA 100-40 e cálculo das zonas. Funciona no navegador e no Node.
 - `testes/teste-frz.js` – testes da lógica: `node testes/teste-frz.js`.
 - `docs/diretrizes-de-resposta.md` – regras de resposta e tabelas da norma.
@@ -27,10 +27,10 @@ Contexto para o Claude Code trabalhar neste projeto.
 - **Entra em FRZ** quando a altura máxima **passa** do piso do anel (> piso); no anel A/F (desde o solo) sempre entra. Conferido no SARPAS em 19/11/2026 (SBSM setor B: 100 ft aprovado, 105 ft conflito).
 - Áreas P/R/D com limite inferior em AGL: por segurança continua "≥" (não conferido no SARPAS).
 - Último anel (E/J): FRZ a partir de 400 ft; até 400 ft não entra; acima → "confirmar no SARPAS" (limite externo não definido).
-- Área com raio (v23): centro + borda a cada ≤ 5 m + grade no interior (`amostrasCirculo`), pior caso – igual ao polígono. Até a v22 eram só 2 anéis de 24 pontos e a FRZ podia passar entre eles ("não entra" errado).
+- Área com raio: centro + borda + grade no interior (`amostrasCirculo`), pior caso – igual ao polígono. Espaço entre os pontos da borda: até 5 m para perímetro de até 20 km (raio de cerca de 3,2 km); acima disso, perímetro ÷ 4000. A borda precisa ser densa: com poucos pontos, a FRZ pode passar entre eles ("não entra" errado).
 - Filtro das áreas EAC (v14): só esconde no mapa; o resultado considera SEMPRE todas as áreas (decisão do Marcelo, 19/11/2026).
-- Área em polígono (v13): FRZ pelo contorno (pontos a cada ≤ 5 m) + grade no interior, pior caso; áreas P/R/D por interseção exata dos lados; prazo "> 100 km²" usa a área do polígono.
-- SBSM RWY 02/20 está fechada (SUP N0057, até 26/04/2029), mas o SARPAS continua usando ela nas FRZ. **Decisão do Marcelo (25/11/2026, v18):** considerar a 02/20 igual ao SARPAS. (Até a v17 ela ficava de fora, por decisão de 19/11/2026.)
+- Área em polígono: FRZ pelo contorno (mesmo espaço entre pontos do círculo) + grade no interior, pior caso; áreas P/R/D por interseção exata dos lados; prazo "> 100 km²" usa a área do polígono.
+- SBSM RWY 02/20 está fechada (SUP N0057, até 26/04/2029), mas o SARPAS continua usando ela nas FRZ. **Decisão do Marcelo (25/11/2026):** considerar a 02/20 igual ao SARPAS.
 - SJRG: cabeceiras não publicadas → resultado "indefinido".
 - **Prazo de antecedência** (Arts. 56 e 57): 30 min sem FRZ/área restrita; 4 dias com interseção (ou aerolevantamento, ou área > 100 km²); 8 dias acima de 400 ft ou Atípica; Aérea Especial 30 min. Considera UA ≤ 25 kg e VLOS. Conferido com print do SARPAS em 19/11/2026 (SDWY, 390 ft: SARPAS "Não aceito – prazo insuficiente").
 
@@ -47,11 +47,9 @@ Contexto para o Claude Code trabalhar neste projeto.
 - O SARPAS lista um conflito de FRZ **por pista** (teste 15/12/2026 no DTCEA-SM: 2 conflitos SBSM = 11/29 e 02/20).
 
 ## Pendências
-8. **Perfil Recreativo com FRZ:** no teste de 15/12/2026 o SARPAS negou automaticamente ("o perfil Voo Recreativo não é elegível para análise técnica humana nem para mitigação"). O verificador ainda diz "Termo de Coordenação obrigatório" nesse caso. Antes de mudar: achar a base na ICA 100-40 (não inventar) e confirmar com o Marcelo.
-1. ~~Validar a regra da altura no SARPAS~~ – feito na v8 (19/11/2026): no piso exato não entra; acima entra. Observação: no teste a 105 ft o SARPAS listou **2 conflitos SBSM (61 m/200 ft)** – o Marcelo confirmou que o SARPAS ainda considera a RWY 02/20 – desde a v18 (25/11/2026) o verificador também considera a 02/20.
-2. ~~Limite externo dos setores E/J~~ – resolvido na prática (v4): nesse anel a FRZ começa em 400 ft; abaixo disso não entra. O limite externo continua sem definição na norma, mas só importa para voo com 400 ft ou mais.
-3. Cabeceiras do SJRG (Rio Grande) – desconsiderada por decisão do Marcelo (19/11/2026).
-4. Cabeceiras de SBCO (Canoas) – desconsiderada por decisão do Marcelo (19/11/2026).
-5. ~~Helipontos~~ – feito na v4. ~~Áreas P/R/D (Art. 29) e áreas de segurança publicadas como área proibida (ex.: refinaria, presídios)~~ – feito na v5 a partir da AIP ENR 5.1 (emenda A 25/2026, efetiva 24/12/2026). Faltam: TRA/TSA e áreas temporárias (vêm por NOTAM/Suplemento AIP). **A cada nova emenda AIRAC da AIP, rodar `ferramentas/extrair-eac.js` de novo.**
-7. Lista de helipontos muda com o tempo: reconferir no AISWEB (Aeródromos → Tipo Heliponto, UF RS) de tempos em tempos.
-6. ~~Mapa com imagem de satélite~~ – feito na v3 (Leaflet + Esri), publicado em https://marcelomro1982.github.io/verificador-frz/
+1. **Perfil Recreativo com FRZ:** no teste de 15/12/2026 o SARPAS negou automaticamente ("o perfil Voo Recreativo não é elegível para análise técnica humana nem para mitigação"). A ICA 100-40/2026 foi lida em 23/12/2026 e nenhum artigo proíbe esse voo (Arts. 28, 32, 40 e 56): é comportamento do SARPAS. **Decisão do Marcelo (23/12/2026):** manter "Termo de Coordenação obrigatório" (Art. 28) e mostrar um aviso. Falta testar no SARPAS o recreativo em área restrita.
+2. TRA/TSA e áreas temporárias ainda não entram no cálculo (vêm por NOTAM/Suplemento AIP).
+3. **A cada nova emenda AIRAC da AIP, rodar `ferramentas/extrair-eac.js` de novo.** Os dados atuais vêm da AIP ENR 5.1, emenda A 25/2026 (efetiva 24/12/2026).
+4. Reconferir a lista de helipontos no AISWEB (Aeródromos → Tipo Heliponto, UF RS) de tempos em tempos.
+
+Fora da lista por decisão do Marcelo (19/11/2026): cabeceiras do SJRG (Rio Grande) e de SBCO (Canoas).
