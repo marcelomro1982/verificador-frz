@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## v25 – 23/12/2026
+- **Aviso do voo recreativo ampliado para área restrita:** em teste do Marcelo no SARPAS (23/12/2026, área restrita SBR520 SEPÉ, 20 m de altura, raio de 200 m), o voo recreativo também foi negado automaticamente. O aviso agora aparece quando o voo entra em FRZ ou toca área restrita.
+- O resultado continua "Termo de Coordenação obrigatório" (ICA 100-40, Arts. 28 e 29, II). O cálculo não mudou.
+
 ## v24 – 23/12/2026
 - **Novo aviso para voo recreativo em FRZ:** quando o tipo é Recreativa e o voo entra em FRZ, a página avisa que o SARPAS negou automaticamente um voo assim no teste de 15/12/2026 (SBSM), sem análise humana.
 - O resultado continua "Termo de Coordenação obrigatório" (ICA 100-40, Art. 28). Nenhum artigo da ICA 100-40/2026 proíbe voo recreativo em FRZ: a negativa é comportamento do sistema SARPAS. O cálculo das FRZ não mudou.

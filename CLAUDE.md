@@ -47,7 +47,7 @@ Contexto para o Claude Code trabalhar neste projeto.
 - O SARPAS lista um conflito de FRZ **por pista** (teste 15/12/2026 no DTCEA-SM: 2 conflitos SBSM = 11/29 e 02/20).
 
 ## Pendências
-1. **Perfil Recreativo com FRZ:** no teste de 15/12/2026 o SARPAS negou automaticamente ("o perfil Voo Recreativo não é elegível para análise técnica humana nem para mitigação"). A ICA 100-40/2026 foi lida em 23/12/2026 e nenhum artigo proíbe esse voo (Arts. 28, 32, 40 e 56): é comportamento do SARPAS. **Decisão do Marcelo (23/12/2026):** manter "Termo de Coordenação obrigatório" (Art. 28) e mostrar um aviso. Falta testar no SARPAS o recreativo em área restrita.
+1. ~~Perfil Recreativo com FRZ ou área restrita~~ – resolvido na v25. Nos testes de 15/12/2026 (FRZ da SBSM) e 23/12/2026 (área restrita SBR520 SEPÉ) o SARPAS negou automaticamente ("o perfil Voo Recreativo não é elegível para análise técnica humana nem para mitigação"). A ICA 100-40/2026 foi lida em 23/12/2026 e nenhum artigo proíbe esse voo (Arts. 28, 29, 32, 40 e 56): é comportamento do SARPAS. **Decisão do Marcelo (23/12/2026):** manter "Termo de Coordenação obrigatório" (Arts. 28 e 29, II) e mostrar um aviso.
 2. TRA/TSA e áreas temporárias ainda não entram no cálculo (vêm por NOTAM/Suplemento AIP).
 3. **A cada nova emenda AIRAC da AIP, rodar `ferramentas/extrair-eac.js` de novo.** Os dados atuais vêm da AIP ENR 5.1, emenda A 25/2026 (efetiva 24/12/2026).
 4. Reconferir a lista de helipontos no AISWEB (Aeródromos → Tipo Heliponto, UF RS) de tempos em tempos.

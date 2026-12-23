@@ -127,7 +127,7 @@
 <header>
   <h1>Verificador FRZ e Áreas Restritas – RS</h1>
   <span class="sub">Consulta rápida: o voo do drone entra em Zona de Restrição de Voo? Precisa de Termo de Coordenação?</span>
-  <span class="ver">v24 · 23/12/2026</span>
+  <span class="ver">v25 · 23/12/2026</span>
 </header>
 
 <main>
@@ -275,8 +275,8 @@
   </section>
 </main>
 
-<script src="eac-rs.js?v=24"></script>
-<script src="frz.js?v=24"></script>
+<script src="eac-rs.js?v=25"></script>
+<script src="frz.js?v=25"></script>
 <script>
 const $ = id => document.getElementById(id);
 const COR = ['#b3261e','#e5483f','#f08c2a','#f2d03b','#8ccbe8'];
@@ -503,8 +503,8 @@ function verificar(){
   const warns = [];
   if(alt > 400) warns.push('Acima de 400 ft (120 m): a operação só é feita com segregação do espaço aéreo, divulgada por produto AIS (ICA 100-40, Art. 25, II).');
   if(perfilId === 'recreativa'){
-    // Comportamento do SARPAS (teste de 15/12/2026), não é regra da ICA 100-40: por isso é aviso e não muda o veredito (Art. 28).
-    if(dentro.length) warns.push('<b>Perfil Recreativo:</b> em teste de 15/12/2026, o SARPAS negou automaticamente um voo recreativo com interseção em FRZ, sem análise humana. Isso é comportamento do sistema, não consta em artigo da ICA 100-40. Ajuste a área ou a altura para sair da FRZ, ou veja se o voo se enquadra de fato em outro perfil.');
+    // Comportamento do SARPAS (testes de 15/12/2026 em FRZ e 23/12/2026 em área restrita), não é regra da ICA 100-40: por isso é aviso e não muda o veredito (Arts. 28 e 29, II).
+    if(dentro.length || eR.length) warns.push('<b>Perfil Recreativo:</b> em testes de dezembro de 2026, o SARPAS negou automaticamente voos recreativos com interseção em FRZ e em área restrita, sem análise humana. Isso é comportamento do sistema, não consta em artigo da ICA 100-40. Ajuste o voo para não tocar a FRZ nem a área restrita, ou veja se ele se enquadra de fato em outro perfil.');
     if(alt > 200) warns.push('Operação recreativa: altura máxima de 200 ft (60 m) acima do solo (ICA 100-40, Art. 32, I).');
     if(raio > 300) warns.push(poli ? 'Operação recreativa: distância horizontal máxima de 300 m (ICA 100-40, Art. 32, II). Há ponto do polígono a mais de 300 m do centro da área – confira a distância até o piloto.' : 'Operação recreativa: distância horizontal máxima de 300 m (ICA 100-40, Art. 32, II).');
   }
