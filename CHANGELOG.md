@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## v27 – 25/12/2026
+- **Área com linhas cruzadas agora aparece desenhada** (pedido do Marcelo): na conferência do Termo há um mapa pequeno com os pontos numerados, e as linhas que se cruzam ficam em **vermelho**. O mesmo desenho aparece no mapa das FRZ, também no polígono feito à mão.
+- A mensagem diz quais linhas se cruzam (ex.: "a linha 6-7 cruza com a linha 8-1").
+- Botões **▲ ▼** para mudar a ordem dos pontos; o desenho muda na hora. Quando só uma troca de pontos vizinhos resolve, a página sugere essa ordem, e o usuário decide.
+- Termo sem raio informado, com 3 pontos ou mais: as coordenadas são tratadas como pontas de uma área, com aviso.
+- O cálculo das FRZ não mudou.
+
 ## v26 – 25/12/2026
 - **Ler Termo de Coordenação (PDF):** botão novo que lê os campos 15 a 22 do Termo (limites, coordenadas, objetivo, período, horários, tipo) e mostra tudo para conferir antes de verificar. Os campos são achados pelo nome, porque a numeração muda de um Termo para outro.
 - O PDF é lido no próprio aparelho e não é enviado para nenhum site. Precisa de internet para carregar o leitor (pdf.js e, para PDF escaneado, tesseract.js).

@@ -45,6 +45,13 @@ assert.deepStrictEqual(m('área de 500 m²'), []); ok++;
   assert.ok(t.poligonoCruza(P)); const r = t.ordemPoligono(P); assert.ok(r.corrigido); assert.ok(!t.poligonoCruza(r.ordem.map(i => P[i])));
   assert.deepStrictEqual(t.ordemPoligono([[0, 0], [0, 5], [1, 5], [1, 0]]), { ordem: [0, 1, 2, 3], cruza: false });
   assert.strictEqual(t.ordemPoligono([[0, 0], [4, 4], [4, 0], [0, 4], [-1, 2]]).corrigido, false); ok++; }
+// mais de 4 pontos: diz quais linhas cruzam e sugere a troca de vizinhos só quando ela é única
+{ const P = [[0, 0], [0, 4], [0, 8], [3, 9], [4, 0], [5, 4]]; // os dois últimos estão trocados
+  assert.deepStrictEqual(t.cruzamentos(P), [[3, 5]]); assert.deepStrictEqual(t.sugestaoOrdem(P), [0, 1, 2, 3, 5, 4]);
+  assert.strictEqual(t.sugestaoOrdem([[0, 0], [0, 4], [0, 8], [3, 9], [5, 4], [4, 0]]), null); ok++; }
+// sem raio no Termo: pontas de uma área, com aviso
+{ const r = t.interpretarTermo({ campos: { verticais: '15mt AGL', coordenadas: '293036S 0531518W / 293036S 0531418W / 293136S\n0531418W / 293136S 0531518W' }, texto: '' });
+  assert.strictEqual(r.coords.length, 4); assert.strictEqual(r.formato, 'poli'); assert.strictEqual(r.altura.m, 15); assert.ok(r.avisos.some(a => /não informa raio/.test(a))); ok++; }
 // ===== Termo inteiro, com duas colunas =====
 const pdf = linhas => linhas.flatMap((l, i) => l.map(([x, s]) => ({ s, x, y: 100 + i * 14, w: s.length * 5, h: 11 })));
 { const e = t.extrairCampos(pdf([

@@ -84,23 +84,36 @@ function medidas(textoOriginal) {
   return out;
 }
 
-// ===== Polígono: as linhas se cruzam na ordem em que os pontos foram escritos? =====
-function poligonoCruza(P) {
+// ===== Polígono: quais linhas se cruzam na ordem em que os pontos foram escritos? =====
+// Linha i = do ponto i ao ponto i+1 (a última volta ao primeiro). Retorna os pares [i, j] que se cruzam.
+function cruzamentos(P) {
   const o = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
-  const n = P.length;
+  const n = P.length, pares = [];
   for (let i = 0; i < n; i++) for (let j = i + 2; j < n; j++) {
     if (i === 0 && j === n - 1) continue; // lados vizinhos
     const A = P[i], B = P[i + 1], C = P[j], D = P[(j + 1) % n];
-    if (o(A, B, C) !== o(A, B, D) && o(C, D, A) !== o(C, D, B)) return true;
+    if (o(A, B, C) !== o(A, B, D) && o(C, D, A) !== o(C, D, B)) pares.push([i, j]);
   }
-  return false;
+  return pares;
 }
+const poligonoCruza = P => cruzamentos(P).length > 0;
 // Com 4 pontos só existe uma ordem sem cruzamento quando a ordem escrita cruza; com mais pontos não dá para adivinhar.
 function ordemPoligono(P) {
   const natural = P.map((_, i) => i);
   if (P.length < 4 || !poligonoCruza(P)) return { ordem: natural, cruza: false };
   if (P.length === 4) for (const ordem of [[0, 1, 3, 2], [0, 2, 1, 3]]) if (!poligonoCruza(ordem.map(i => P[i]))) return { ordem, cruza: true, corrigido: true };
   return { ordem: natural, cruza: true, corrigido: false };
+}
+// Mais de 4 pontos: se trocar só dois pontos vizinhos desfaz o cruzamento, e só existe uma troca assim, ela vira SUGESTÃO
+// (o usuário vê o desenho e decide). Retorna a nova ordem ou null.
+function sugestaoOrdem(P) {
+  if (P.length < 5 || !poligonoCruza(P)) return null;
+  const boas = [];
+  for (let i = 0; i < P.length; i++) {
+    const o = P.map((_, k) => k), j = (i + 1) % P.length; [o[i], o[j]] = [o[j], o[i]];
+    if (!poligonoCruza(o.map(k => P[k]))) boas.push(o);
+  }
+  return boas.length === 1 ? boas[0] : null;
 }
 
 // ===== Campos do Termo =====
@@ -190,6 +203,7 @@ function interpretarTermo({ campos, texto }) {
   const dizCirculo = /raio|c[ií]rculo|circular|quadrante/i.test(lat) || /raio|c[ií]rculo/i.test(marcas) || /(^|\n)\s*[ÁáAa]rea\s*0?1\b/.test(marcas);
   let formato = null; // null = o usuário escolhe
   if (coords.length < 3) formato = 'circ'; else if (dizPoligono !== dizCirculo) formato = dizPoligono ? 'poli' : 'circ';
+  else if (!dizPoligono && campos.verticais && !q.length) { formato = 'poli'; avisos.push('O Termo não informa raio. Por isso considerei as coordenadas como as pontas de uma área só. Se forem voos separados, mude abaixo.'); }
   if (q.length) {
     raio = maior(q); if (!varia(q)) raio = q.find(x => /m/i.test(x.txt) && !/nm|mn|km/i.test(x.txt)) || raio; // "0,054 NM (100 m)": usa os metros
     if (varia(q)) avisos.push(`O Termo tem mais de um limite lateral. Usei o maior (${raio.txt}), por segurança.`);
@@ -289,4 +303,4 @@ async function lerEscaneado(doc, total, progresso) {
   } finally { await ocr.terminate(); }
 }
 
-if (typeof module !== 'undefined') module.exports = { limpaTexto, acharCoordenadas, semRepetidas, medidas, poligonoCruza, ordemPoligono, extrairCampos, interpretarTermo, limpaOCR };
+if (typeof module !== 'undefined') module.exports = { limpaTexto, acharCoordenadas, semRepetidas, medidas, cruzamentos, poligonoCruza, ordemPoligono, sugestaoOrdem, extrairCampos, interpretarTermo, limpaOCR };
