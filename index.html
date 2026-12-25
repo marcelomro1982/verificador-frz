@@ -129,7 +129,8 @@
   .tpt .mini{padding:6px 8px} .tpt .mini:disabled{opacity:.35;cursor:default}
   .tpt.cruza b{color:var(--bad)} .tpt.cruza input{border-color:#e5483f}
   #tMapa{height:300px;border:1px solid var(--line);border-radius:6px;margin-top:8px;background:#efece5}
-  .vtx.ruim{background:#b3261e}
+  .vtx.ruim{background:#b3261e} .vtx.fina{background:#c25e00}
+  .tpt.fina b{color:#c25e00} .tpt.fina input{border-color:#f08c2a}
   .tpt b{grid-area:1/1} .tpt input{grid-area:1/2/2/6} .tpt .sobe{grid-area:2/3} .tpt .desce{grid-area:2/4} .tpt .tira{grid-area:2/5}
   .tpt .orig{grid-area:2/2;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
   .tpt.duvida input{border-color:#d9a21b;background:var(--warnbg)}
@@ -141,7 +142,7 @@
 <header>
   <h1>Verificador FRZ e Áreas Restritas – RS</h1>
   <span class="sub">Consulta rápida: o voo do drone entra em Zona de Restrição de Voo? Precisa de Termo de Coordenação?</span>
-  <span class="ver">v27 · 25/12/2026</span>
+  <span class="ver">v28 · 25/12/2026</span>
 </header>
 
 <main>
@@ -302,9 +303,9 @@
   </section>
 </main>
 
-<script src="eac-rs.js?v=27"></script>
-<script src="frz.js?v=27"></script>
-<script src="termo.js?v=27"></script>
+<script src="eac-rs.js?v=28"></script>
+<script src="frz.js?v=28"></script>
+<script src="termo.js?v=28"></script>
 <script>
 const $ = id => document.getElementById(id);
 const COR = ['#b3261e','#e5483f','#f08c2a','#f2d03b','#8ccbe8'];
@@ -444,7 +445,7 @@ function infoPoligono(){
   if(!pts.length) { $('poliInfo').textContent = 'Nenhum ponto marcado.'; return; }
   if(pts.length < 3) { $('poliInfo').textContent = `${pts.length} ponto${pts.length>1?'s':''} – faltam ${3-pts.length} para fechar o polígono.`; return; }
   const a = areaPoligonoM2(pts);
-  $('poliInfo').innerHTML = poligonoCruza(pts) ? `${pts.length} pontos · <b style="color:var(--bad)">Linhas cruzadas</b> (em vermelho no mapa): ${textoCruzamentos(pts)}.` : `${pts.length} pontos · área <b>${a >= 1e4 ? (a/1e6).toLocaleString('pt-BR',{maximumFractionDigits:2}) + ' km²' : fmtN(a) + ' m²'}</b> (${fmtN(a)} m²)`;
+  $('poliInfo').innerHTML = poligonoCruza(pts) ? `${pts.length} pontos · <b style="color:var(--bad)">Linhas cruzadas</b> (em vermelho no mapa): ${textoCruzamentos(pts)}.` : (pontasFinas(pts).length ? `<b style="color:#a34f00">Pontos fora de sequência?</b> (em laranja no mapa): ${textoPontas(pts)}.<br>` : '') + `${pts.length} pontos · área <b>${a >= 1e4 ? (a/1e6).toLocaleString('pt-BR',{maximumFractionDigits:2}) + ' km²' : fmtN(a) + ' m²'}</b> (${fmtN(a)} m²)`;
 }
 function escolherFormato(f){ previaTermo = null;
   if(!aplicandoTermo) limparResumoTermo();
@@ -548,6 +549,7 @@ function verificar(){
   if(eD.length) warns.push(`Área perigosa: ${eD.map(nomeE).join(', ')}. Termo de Coordenação dispensado, mas cabe ao piloto decidir se aceita os possíveis riscos (ICA 100-40, Art. 29, III e parágrafo único).`);
   if(eac.some(e => /NOTAM|SUPLEMENTO|SUPLEMENT|coordena/i.test(e.a.rmk))) warns.push('Algumas áreas acima só ficam ativas por NOTAM, Suplemento AIP ou coordenação com o órgão ATS (veja a observação de cada uma). O SARPAS considera a situação do dia.');
   if(poli && poligonoCruza(poli)) warns.push('<b>As linhas do polígono se cruzam:</b> a área verificada não é a que você quis marcar. No mapa, em vermelho: ' + textoCruzamentos(poli) + '. Coloque os pontos na ordem do contorno.');
+  if(poli && pontasFinas(poli).length) warns.push('<b>Pontos fora de sequência?</b> No mapa, em laranja: ' + textoPontas(poli) + '. Confira a ordem dos pontos. Se a área for assim mesmo, desconsidere este aviso.');
   if(c.assumido) warns.push('Hemisfério não informado: considerei Sul e Oeste. Confira a coordenada.');
   res.forEach(r => { if(r.ad.obs && r.dARP < 12000) warns.push(`${r.ad.id}: ${r.ad.obs}`); });
 
@@ -788,14 +790,21 @@ function desenharArea(pts, camada){
   const noRuim = i => ruins.has(i) || ruins.has((i + pts.length - 1) % pts.length); // ponto que é ponta de uma linha cruzada
   if(pts.length >= 3) L.polygon(pts, { color: '#14304f', weight: 5, fillColor: '#14304f', fillOpacity: .18, interactive: false }).addTo(camada) && L.polygon(pts, { color: '#fff', weight: 3, fill: false, interactive: false }).addTo(camada);
   else if(pts.length === 2) L.polyline(pts, { color: '#fff', weight: 3, dashArray: '6 4', interactive: false }).addTo(camada);
+  const finas = pontasFinas(pts).map(f => f.i), n = pts.length; // pontas finas (pontos fora de sequência?) em laranja
+  finas.forEach(i => L.polyline([pts[(i + n - 1) % n], pts[i], pts[(i + 1) % n]], { color: '#f07800', weight: 5, interactive: false }).addTo(camada));
   ruins.forEach(i => L.polyline([pts[i], pts[(i + 1) % pts.length]], { color: '#e5231b', weight: 5, interactive: false }).addTo(camada));
-  pts.forEach((p, i) => L.circleMarker(p, { radius: 5, color: noRuim(i) ? '#b3261e' : '#14304f', weight: 2, fillColor: '#fff', fillOpacity: 1, interactive: false })
-    .bindTooltip(String(i + 1), { permanent: true, direction: i % 2 ? 'left' : 'right', className: 'vtx' + (noRuim(i) ? ' ruim' : ''), offset: [i % 2 ? -5 : 5, 0] }).addTo(camada));
+  pts.forEach((p, i) => L.circleMarker(p, { radius: 5, color: noRuim(i) ? '#b3261e' : finas.includes(i) ? '#c25e00' : '#14304f', weight: 2, fillColor: '#fff', fillOpacity: 1, interactive: false })
+    .bindTooltip(String(i + 1), { permanent: true, direction: i % 2 ? 'left' : 'right', className: 'vtx' + (noRuim(i) ? ' ruim' : finas.includes(i) ? ' fina' : ''), offset: [i % 2 ? -5 : 5, 0] }).addTo(camada));
 }
 // "a linha 6-7 cruza com a linha 8-1"
 function textoCruzamentos(pts){
   const n = pts.length, linha = i => `<b>${i + 1}-${(i + 1) % n + 1}</b>`;
   return cruzamentos(pts).map(([i, j]) => `a linha ${linha(i)} cruza com a linha ${linha(j)}`).join('; ');
+}
+// "o traço vai do 3 ao 4 e volta ao 5 quase pelo mesmo caminho"
+function textoPontas(pts){
+  const n = pts.length;
+  return pontasFinas(pts).map(({ i }) => `o traço vai do ponto <b>${(i + n - 1) % n + 1}</b> ao <b>${i + 1}</b> e volta ao <b>${(i + 1) % n + 1}</b> quase pelo mesmo caminho`).join('; ');
 }
 // Desenha os pontos do Termo que estão sendo conferidos (antes de verificar)
 function desenharPrevia(camada){
@@ -1057,7 +1066,7 @@ function mostrarRevisao(r){
     document.querySelectorAll('#tFmt button').forEach(b => { b.classList.toggle('on', b.dataset.f === fmt); b.setAttribute('aria-pressed', b.dataset.f === fmt); });
     $('tRaioBox').style.display = fmt === 'poli' ? 'none' : '';
     const ps = pontos(), bons = ps.filter(p => p.ok); let msg = '', sug = null, pts = bons.map(p => [p.lat, p.lon]);
-    ps.forEach((p, i) => { p.d.querySelector('.sobe').disabled = i === 0; p.d.querySelector('.desce').disabled = i === ps.length - 1; p.d.classList.remove('cruza'); });
+    ps.forEach((p, i) => { p.d.querySelector('.sobe').disabled = i === 0; p.d.querySelector('.desce').disabled = i === ps.length - 1; p.d.classList.remove('cruza', 'fina'); });
     if(fmt === 'poli' && bons.length === ps.length){
       const o = ordemPoligono(ps.map(p => [p.lat, p.lon]));
       if(o.corrigido) reordena(o.ordem); // só há uma ordem possível: já mostra corrigida
@@ -1071,7 +1080,16 @@ function mostrarRevisao(r){
     }
     $('tOrdem').innerHTML = msg ? '<li style="list-style:none">' + msg + '</li>' : '';
     if(sug) $('tSug').onclick = () => { reordena(sug); atualiza(); };
-    pts = pontos().filter(p => p.ok).map(p => [p.lat, p.lon]);
+    const agora = pontos(); pts = agora.filter(p => p.ok).map(p => [p.lat, p.lon]);
+    const finas = fmt === 'poli' && pts.length === agora.length ? pontasFinas(pts) : [];
+    if(finas.length){
+      finas.forEach(f => agora[f.i].d.classList.add('fina'));
+      const s = finas.find(f => f.ordem), li = document.createElement('li'); li.style.listStyle = 'none';
+      li.innerHTML = `<b>Pontos fora de sequência?</b> (em laranja no desenho): ${textoPontas(pts)}.`
+        + (s ? ` <br>Sugestão: ordem <b>${s.ordem.map(i => i + 1).join('-')}</b>. <button type="button" class="mini" id="tSug2" style="margin-top:6px">Usar esta ordem</button>` : '') + ' <br>Se a área for assim mesmo, pode verificar.';
+      $('tOrdem').appendChild(li);
+      if(s) $('tSug2').onclick = () => { reordena(s.ordem); atualiza(); };
+    }
     previaTermo = { pts, fmt, raio: parseFloat($('tRaio').value) || 0 };
     desenhar();
     if(mapaTermo){ camadaTermo.clearLayers(); desenharPrevia(camadaTermo); }

@@ -49,6 +49,18 @@ assert.deepStrictEqual(m('área de 500 m²'), []); ok++;
 { const P = [[0, 0], [0, 4], [0, 8], [3, 9], [4, 0], [5, 4]]; // os dois últimos estão trocados
   assert.deepStrictEqual(t.cruzamentos(P), [[3, 5]]); assert.deepStrictEqual(t.sugestaoOrdem(P), [0, 1, 2, 3, 5, 4]);
   assert.strictEqual(t.sugestaoOrdem([[0, 0], [0, 4], [0, 8], [3, 9], [5, 4], [4, 0]]), null); ok++; }
+// pontos fora de sequência sem cruzamento: vai e volta quase pelo mesmo caminho
+{ const B = [[-29.51, -53.27], [-29.51, -53.26], [-29.5095, -53.26], [-29.508, -53.2597], [-29.50, -53.262], [-29.50, -53.27]]; // certo
+  const E = [0, 1, 3, 2, 4, 5].map(i => B[i]); // 3º e 4º trocados
+  assert.deepStrictEqual(t.pontasFinas(B), []); assert.deepStrictEqual(t.cruzamentos(E), []);
+  const f = t.pontasFinas(E); assert.strictEqual(f.length, 1); assert.strictEqual(f[0].i, 2); assert.deepStrictEqual(f[0].ordem, [0, 1, 3, 2, 4, 5]);
+  // áreas certas não dão alarme: retângulo, faixa comprida (3,5 km x 100 m), L e círculo de 24 pontos
+  const ret = (h, w) => [[-29.5, -53.2], [-29.5, -53.2 - w], [-29.5 - h, -53.2 - w], [-29.5 - h, -53.2]];
+  const L = [[0, 0], [0, 2], [1, 2], [1, 1], [2, 1], [2, 0]].map(p => [-29.5 + p[0] / 100, -53.2 + p[1] / 100]);
+  const roda = Array.from({ length: 24 }, (_, i) => [-29.5 + Math.sin(i * Math.PI / 12) / 100, -53.2 + Math.cos(i * Math.PI / 12) / 100]);
+  for (const P of [ret(0.01, 0.01), ret(0.0009, 0.036), L, roda]) assert.deepStrictEqual(t.pontasFinas(P), []);
+  // ponta fina de verdade, sem troca que resolva: avisa, mas não inventa ordem
+  const agulha = t.pontasFinas([[-29.5, -53.2], [-29.5, -53.21], [-29.505, -53.25], [-29.501, -53.21]]); assert.ok(agulha.every(x => x.ordem === null)); ok++; }
 // sem raio no Termo: pontas de uma área, com aviso
 { const r = t.interpretarTermo({ campos: { verticais: '15mt AGL', coordenadas: '293036S 0531518W / 293036S 0531418W / 293136S\n0531418W / 293136S 0531518W' }, texto: '' });
   assert.strictEqual(r.coords.length, 4); assert.strictEqual(r.formato, 'poli'); assert.strictEqual(r.altura.m, 15); assert.ok(r.avisos.some(a => /não informa raio/.test(a))); ok++; }

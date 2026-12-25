@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## v28 – 25/12/2026
+- **Pontos fora de sequência sem cruzamento** (observado pelo Marcelo): quando o traço vai até um ponto e volta quase pelo mesmo caminho, formando uma ponta muito fina, ela aparece em **laranja** no desenho, com aviso e sugestão de ordem quando a troca com um ponto vizinho resolve.
+- É só um aviso: se a área for assim mesmo, dá para verificar. Vale para a conferência do Termo e para o polígono feito à mão.
+- O cálculo das FRZ não mudou.
+
 ## v27 – 25/12/2026
 - **Área com linhas cruzadas agora aparece desenhada** (pedido do Marcelo): na conferência do Termo há um mapa pequeno com os pontos numerados, e as linhas que se cruzam ficam em **vermelho**. O mesmo desenho aparece no mapa das FRZ, também no polígono feito à mão.
 - A mensagem diz quais linhas se cruzam (ex.: "a linha 6-7 cruza com a linha 8-1").

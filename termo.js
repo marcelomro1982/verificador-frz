@@ -116,6 +116,31 @@ function sugestaoOrdem(P) {
   return boas.length === 1 ? boas[0] : null;
 }
 
+// Pontos fora de sequência SEM cruzamento: o traço vai até um ponto e volta quase pelo mesmo caminho (ponta muito fina).
+// Retorna [{ i, ordem }]: i = ponto da ponta; ordem = troca com um vizinho que desfaz a ponta e encurta o contorno (ou null).
+// É um aviso, não um erro certo: uma área pode ter mesmo uma ponta fina.
+function pontasFinas(P) {
+  if (P.length < 4) return [];
+  const k = Math.cos(P[0][0] * Math.PI / 180), n = P.length, v = (a, b) => [(b[1] - a[1]) * k, b[0] - a[0]];
+  const angulo = (Q, i) => { const a = v(Q[i], Q[(i + n - 1) % n]), b = v(Q[i], Q[(i + 1) % n]); return Math.abs(Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1])) * 180 / Math.PI; };
+  const finas = (Q, lim) => Q.map((_, i) => i).filter(i => angulo(Q, i) < lim);
+  const contorno = Q => Q.reduce((s, p, i) => s + Math.hypot(...v(p, Q[(i + 1) % n])), 0);
+  const antes = { f: finas(P, 30).length, c: cruzamentos(P).length, d: contorno(P) }, out = [];
+  const vermelhas = new Set(cruzamentos(P).flat()); // pontas das linhas cruzadas já têm o aviso próprio
+  for (const i of finas(P, 30)) {
+    if (vermelhas.has(i) || vermelhas.has((i + n - 1) % n)) continue;
+    let melhor = null;
+    for (const [a, b] of [[(i + n - 1) % n, i], [i, (i + 1) % n]]) {
+      const ordem = P.map((_, x) => x); [ordem[a], ordem[b]] = [ordem[b], ordem[a]];
+      const Q = ordem.map(x => P[x]), d = contorno(Q);
+      if (finas(Q, 30).length < antes.f && cruzamentos(Q).length <= antes.c && d < antes.d && (!melhor || d < melhor.d)) melhor = { ordem, d };
+    }
+    if (melhor && out.some(o => o.ordem && o.ordem.join() === melhor.ordem.join())) continue; // dois pontos trocados = um problema só
+    if (melhor || angulo(P, i) < 15) out.push({ i, ordem: melhor && melhor.ordem });
+  }
+  return out;
+}
+
 // ===== Campos do Termo =====
 // Recebe pedaços de texto com posição [{ s, x, y, w, h }] (y cresce para baixo) e devolve o texto de cada campo.
 const CAMPOS_TERMO = [
@@ -303,4 +328,4 @@ async function lerEscaneado(doc, total, progresso) {
   } finally { await ocr.terminate(); }
 }
 
-if (typeof module !== 'undefined') module.exports = { limpaTexto, acharCoordenadas, semRepetidas, medidas, cruzamentos, poligonoCruza, ordemPoligono, sugestaoOrdem, extrairCampos, interpretarTermo, limpaOCR };
+if (typeof module !== 'undefined') module.exports = { limpaTexto, acharCoordenadas, semRepetidas, medidas, cruzamentos, poligonoCruza, ordemPoligono, sugestaoOrdem, pontasFinas, extrairCampos, interpretarTermo, limpaOCR };
