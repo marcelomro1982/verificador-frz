@@ -2,3 +2,5 @@
 *.pdf
 # configuração local do Claude
 .claude/
+# Termos de Coordenação: têm dados pessoais, nunca vão para o GitHub (em nenhum formato)
+termos de coordenação/

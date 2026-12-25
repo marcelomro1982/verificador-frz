@@ -10,7 +10,9 @@ Contexto para o Claude Code trabalhar neste projeto.
 ## Arquivos
 - `index.html` – a página (abre direto no navegador; publicada em https://marcelomro1982.github.io/verificador-frz/). Carrega `frz.js` e o Leaflet (mapa de satélite, via cdnjs; sem internet usa o mapa desenhado simples).
 - `frz.js` – toda a lógica: dados dos aeródromos, tabelas da ICA 100-40 e cálculo das zonas. Funciona no navegador e no Node.
-- `testes/teste-frz.js` – testes da lógica: `node testes/teste-frz.js`.
+- `termo.js` (v26) – leitor do Termo de Coordenação em PDF: acha os campos 15 a 22 pelo nome e interpreta coordenadas, altura e raio. Lê no próprio aparelho (pdf.js; tesseract.js só para PDF escaneado; versões fixas, via jsdelivr). A conferência pelo usuário antes de verificar é obrigatória: um dígito errado pode dar um "não entra" falso.
+- `termos de coordenação/` – Termos reais, só para teste neste computador. Têm dados pessoais: **nunca enviar ao GitHub** nem copiar nomes, telefones ou coordenadas deles para os testes (usar dados fictícios).
+- `testes/teste-frz.js` e `testes/teste-termo.js` – testes da lógica: `node testes/teste-frz.js` e `node testes/teste-termo.js`.
 - `docs/diretrizes-de-resposta.md` – regras de resposta e tabelas da norma.
 - `docs/geometria-frz-e-aerodromos.md` – geometria das zonas, interpretação da altura e dados dos aeródromos (fontes).
 - `eac-rs.js` – áreas proibidas/restritas/perigosas do RS (gerado, não editar à mão).
@@ -38,7 +40,7 @@ Contexto para o Claude Code trabalhar neste projeto.
 - **Não inventar.** Toda regra deve vir da legislação (ICA 100-40/2026, RBAC-E 94, RBAC 100, Resolução ANAC 806/2026) ou de fonte oficial (AISWEB/DECEA). Se houver dúvida, perguntar ao Marcelo e avisar que não há certeza.
 - Linguagem simples nas mensagens da página; citar artigo da norma.
 - Ao mudar a lógica, rodar os testes e atualizar `CHANGELOG.md`.
-- Versionar: subir a versão (v2 → v3…) no cabeçalho do `index.html` e no CHANGELOG, com data. Trocar também o `?v=` dos `<script src="frz.js?v=…">` e `eac-rs.js?v=…` (evita o navegador usar cópia antiga).
+- Versionar: subir a versão (v2 → v3…) no cabeçalho do `index.html` e no CHANGELOG, com data. Trocar também o `?v=` dos `<script src="frz.js?v=…">` e `eac-rs.js?v=…` e `termo.js?v=…` (evita o navegador usar cópia antiga).
 
 ## SARPAS (formulário "Solicitar voo", mapeado em 15/12/2026)
 - Abre em dasa.decea.mil.br/sarpas/solicitacao a partir de sarpas.decea.mil.br/dashboard → "Solicitar voo". O Marcelo já fica logado no Chrome; **nunca digitar senha**.

@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## v26 – 25/12/2026
+- **Ler Termo de Coordenação (PDF):** botão novo que lê os campos 15 a 22 do Termo (limites, coordenadas, objetivo, período, horários, tipo) e mostra tudo para conferir antes de verificar. Os campos são achados pelo nome, porque a numeração muda de um Termo para outro.
+- O PDF é lido no próprio aparelho e não é enviado para nenhum site. Precisa de internet para carregar o leitor (pdf.js e, para PDF escaneado, tesseract.js).
+- **PDF escaneado:** os números são reconhecidos pela imagem. O campo das coordenadas é lido duas vezes e a página mostra a imagem para comparar.
+- **Vários voos no mesmo Termo:** cada ponto tem o seu resultado numa lista, e todos aparecem numerados no mapa.
+- **Colar várias coordenadas de uma vez** (Termo, e-mail, WhatsApp).
+- **Polígono com linhas cruzadas em "X":** com 4 pontos, o leitor corrige a ordem e avisa; no polígono marcado à mão, o resultado mostra um aviso.
+- O cálculo das FRZ não mudou. Testes novos em `testes/teste-termo.js`, com coordenadas fictícias.
+
 ## v25 – 23/12/2026
 - **Aviso do voo recreativo ampliado para área restrita:** em teste do Marcelo no SARPAS (23/12/2026, área restrita SBR520 SEPÉ, 20 m de altura, raio de 200 m), o voo recreativo também foi negado automaticamente. O aviso agora aparece quando o voo entra em FRZ ou toca área restrita.
 - O resultado continua "Termo de Coordenação obrigatório" (ICA 100-40, Arts. 28 e 29, II). O cálculo não mudou.

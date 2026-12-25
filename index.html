@@ -121,17 +121,38 @@
   summary{cursor:pointer;font-weight:600;color:var(--navy)}
   .mono{font-family:"IBM Plex Mono",monospace}
   a.gm{font-size:13px;color:var(--accent)}
+  /* leitor do Termo de Coordenação (v26) */
+  main > section{min-width:0} /* a imagem do Termo escaneado rola dentro do quadro, sem alargar a página no celular */
+  .tcampos{margin:8px 0;font-size:12.5px} .tcampos td{padding:4px 6px} .tcampos td:first-child{color:var(--muted);white-space:nowrap}
+  .tpt{display:grid;grid-template-columns:26px 1fr auto;gap:4px 6px;align-items:center;margin-top:8px}
+  .tpt input{padding:7px 8px;font:13px "IBM Plex Mono",monospace;min-width:0}
+  .tpt .orig{grid-column:2/4;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+  .tpt.duvida input{border-color:#d9a21b;background:var(--warnbg)}
+  .timg{overflow:auto;max-height:240px;border:1px solid var(--line);border-radius:6px;margin:8px 0} .timg img{display:block;width:100%;min-width:620px}
+  #tResumo tr[data-i]{cursor:pointer} #tResumo tr[data-i]:hover{background:#eef3f8} #tResumo tr.on{background:#eef3f8}
 </style>
 </head>
 <body>
 <header>
   <h1>Verificador FRZ e Áreas Restritas – RS</h1>
   <span class="sub">Consulta rápida: o voo do drone entra em Zona de Restrição de Voo? Precisa de Termo de Coordenação?</span>
-  <span class="ver">v25 · 23/12/2026</span>
+  <span class="ver">v26 · 25/12/2026</span>
 </header>
 
 <main>
   <section>
+    <div class="card" id="termoCard" style="margin-bottom:14px">
+      <h2>Termo de Coordenação</h2>
+      <button type="button" class="gps" id="tBtn" style="margin-top:0">📄 Ler Termo (PDF)</button>
+      <input type="file" id="tArq" accept="application/pdf,.pdf" style="display:none">
+      <div class="hint">Lê os campos 15 a 22 e mostra para você conferir. O PDF é lido <b>neste aparelho</b> e não é enviado para nenhum site (precisa de internet para carregar o leitor).</div>
+      <details><summary>Ou colar várias coordenadas de uma vez</summary>
+        <textarea id="tCola" rows="4" style="margin-top:8px" placeholder="Cole aqui o texto com as coordenadas (Termo, e-mail, WhatsApp…)"></textarea>
+        <button type="button" class="mini" id="tLerCola" style="margin-top:6px">Ler coordenadas</button>
+      </details>
+      <div class="gpsinfo" id="tStatus" role="status"></div>
+      <div id="tRev" style="display:none"></div>
+    </div>
     <form class="card" id="f" autocomplete="off">
       <h2>Dados do voo</h2>
       <label style="margin-top:0">Formato da área do voo</label>
@@ -232,6 +253,7 @@
   <section>
     <div class="card">
       <h2>Resultado</h2>
+      <div id="tResumo"></div>
       <div id="out"><div class="empty">Informe a coordenada e clique em <b>Verificar</b>, ou clique no mapa.</div></div>
     </div>
 
@@ -275,8 +297,9 @@
   </section>
 </main>
 
-<script src="eac-rs.js?v=25"></script>
-<script src="frz.js?v=25"></script>
+<script src="eac-rs.js?v=26"></script>
+<script src="frz.js?v=26"></script>
+<script src="termo.js?v=26"></script>
 <script>
 const $ = id => document.getElementById(id);
 const COR = ['#b3261e','#e5483f','#f08c2a','#f2d03b','#8ccbe8'];
@@ -418,6 +441,7 @@ function infoPoligono(){
   $('poliInfo').innerHTML = `${pts.length} pontos · área <b>${a >= 1e4 ? (a/1e6).toLocaleString('pt-BR',{maximumFractionDigits:2}) + ' km²' : fmtN(a) + ' m²'}</b> (${fmtN(a)} m²)`;
 }
 function escolherFormato(f){
+  if(!aplicandoTermo) limparResumoTermo();
   formato = f;
   $('fmtCirc').classList.toggle('on', f === 'circ'); $('fmtCirc').setAttribute('aria-pressed', f === 'circ');
   $('fmtPoli').classList.toggle('on', f === 'poli'); $('fmtPoli').setAttribute('aria-pressed', f === 'poli');
@@ -439,6 +463,7 @@ function adicionarVertice(lat, lon){
 }
 
 function verificar(){
+  if(!aplicandoTermo) limparResumoTermo(); // mudou algum dado à mão: a lista de voos do Termo deixa de valer
   $('errCoord').textContent = ''; $('errPoli').textContent = '';
   let c, raio, poli = null, areaKm2;
   if(formato === 'poli'){
@@ -515,6 +540,7 @@ function verificar(){
   if(eacDesligadas.length) warns.push(`<b>Filtro:</b> ${eacDesligadas.map(e => `<b>${e.a.id}</b>`).join(', ')} ${eacDesligadas.length > 1 ? 'estão ocultas' : 'está oculta'} no mapa pelo filtro, mas <b>${eacDesligadas.length > 1 ? 'foram consideradas' : 'foi considerada'} no resultado</b>. Se a área não estiver ativa no dia (NOTAM), o SARPAS pode não acusar a restrição.`);
   if(eD.length) warns.push(`Área perigosa: ${eD.map(nomeE).join(', ')}. Termo de Coordenação dispensado, mas cabe ao piloto decidir se aceita os possíveis riscos (ICA 100-40, Art. 29, III e parágrafo único).`);
   if(eac.some(e => /NOTAM|SUPLEMENTO|SUPLEMENT|coordena/i.test(e.a.rmk))) warns.push('Algumas áreas acima só ficam ativas por NOTAM, Suplemento AIP ou coordenação com o órgão ATS (veja a observação de cada uma). O SARPAS considera a situação do dia.');
+  if(poli && poligonoCruza(poli)) warns.push('<b>As linhas do polígono se cruzam:</b> a área verificada não é a que você quis marcar. Coloque os pontos na ordem do contorno.');
   if(c.assumido) warns.push('Hemisfério não informado: considerei Sul e Oeste. Confira a coordenada.');
   res.forEach(r => { if(r.ad.obs && r.dARP < 12000) warns.push(`${r.ad.id}: ${r.ad.obs}`); });
 
@@ -525,6 +551,7 @@ function verificar(){
   }).join('');
 
   const gm = `https://www.google.com/maps?q=${c.lat.toFixed(6)},${c.lon.toFixed(6)}`;
+  estado.veredito = { cls, big, locais: [...dentro.map(r => 'FRZ ' + r.ad.id), ...[...eP, ...eR].map(e => e.a.id + ' ' + e.a.nome), ...indef.map(r => r.ad.id), ...eI.map(e => e.a.id)].join(', ') };
   const pz = analisePrazo({ perfilId, alt, areaKm2, proibida: eP.length > 0,
     intersecao: dentro.length > 0 || eR.length > 0, talvez: indef.length > 0 || eI.length > 0, inicio: $('inicio').value });
   $('out').innerHTML = `
@@ -759,6 +786,11 @@ function desenharOperacao(){
     return;
   }
   if(estado.lat === null) return;
+  if(termoPontos) termoPontos.forEach(q => { // os outros voos do Termo, com o número de cada um
+    L.circle([q.lat, q.lon], { radius: q.raio, color: '#14304f', weight: 2, fill: false, interactive: false }).addTo(camadaOp);
+    L.circleMarker([q.lat, q.lon], { radius: 5, color: '#14304f', weight: 2, fillColor: '#fff', fillOpacity: 1, interactive: false })
+      .bindTooltip(String(q.n), { permanent: true, direction: 'right', className: 'vtx', offset: [5, 0] }).addTo(camadaOp);
+  });
   const p = [estado.lat, estado.lon];
   const raio = Math.max(0, parseFloat($('raio').value)||0);
   if(raio > 0) L.circle(p, { radius: raio, color: '#fff', weight: 2, dashArray: '6 4', fill: false, interactive: false }).addTo(camadaOp);
@@ -852,6 +884,7 @@ $('map').addEventListener('click', ev => {
 $('eacFonte').textContent = 'fonte: ' + EAC_FONTE;
 montarFiltro();
 $('limpar').addEventListener('click', () => {
+  fecharTermo(); limparResumoTermo(); $('tCola').value = '';
   $('coord').value = ''; $('vertices').value = ''; $('gpsInfoCirc').textContent = ''; $('gpsInfoPoli').textContent = ''; if(marcaGps && mapa){ mapa.removeLayer(marcaGps); marcaGps = null; } $('errPoli').textContent = ''; estado.poli = null;
   $('alt').value = 0; dicaAlt();
   $('raio').value = 0;
@@ -914,6 +947,143 @@ $('vDesfazer').addEventListener('click', () => {
   if(lerVertices().pts.length >= 3) verificar(); else { estado.lat = null; estado.poli = null; desenhar(); }
 });
 $('vApagar').addEventListener('click', () => { $('vertices').value = ''; escolherFormato('poli'); });
+// ===== Termo de Coordenação: ler, conferir e verificar (v26) – a leitura fica em termo.js =====
+const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+let termoPontos = null;      // círculos do Termo já verificados: [{ lat, lon, raio, nome, cls, big, locais, dados }]
+let aplicandoTermo = false;  // true enquanto o próprio Termo preenche o formulário
+function limparResumoTermo(){ termoPontos = null; $('tResumo').innerHTML = ''; }
+function fecharTermo(){ $('tRev').style.display = 'none'; $('tRev').innerHTML = ''; $('tStatus').textContent = ''; }
+
+$('tBtn').addEventListener('click', () => $('tArq').click());
+$('tArq').addEventListener('change', async () => {
+  const arq = $('tArq').files[0]; $('tArq').value = ''; if(!arq) return;
+  fecharTermo(); $('tBtn').disabled = true;
+  try {
+    const r = await lerTermoPDF(arq, m => { $('tStatus').textContent = m; });
+    if(!r.coords.length){ $('tStatus').textContent = 'Não achei coordenadas neste PDF. ' + (r.escaneado ? 'Ele é escaneado e a imagem não ficou legível para o leitor. ' : '') + 'Digite ou cole as coordenadas.'; return; }
+    $('tStatus').textContent = ''; mostrarRevisao(r);
+  } catch(e){
+    console.error(e);
+    $('tStatus').textContent = e && e.name === 'PasswordException' ? 'Este PDF tem senha: não dá para ler.' : e && e.name === 'InvalidPDFException' ? 'Este arquivo não é um PDF válido.'
+      : 'Não consegui ler o PDF. Confira a internet e tente de novo, ou cole as coordenadas.';
+  } finally { $('tBtn').disabled = false; }
+});
+$('tLerCola').addEventListener('click', () => {
+  fecharTermo();
+  const r = interpretarTermo({ campos: { coordenadas: $('tCola').value }, texto: '' });
+  if(!r.coords.length){ $('tStatus').textContent = 'Não achei coordenadas neste texto. Ex.: 294424S 0533900W  ou  -29.74, -53.65'; return; }
+  mostrarRevisao({ ...r, campos: {}, colado: true });
+});
+
+function mostrarRevisao(r){
+  const c = r.campos, nomes = { verticais: 'Limites verticais', laterais: 'Limites laterais', objetivo: 'Objetivo', periodo: 'Período', frequencia: 'Frequência', horario: 'Horários', tipo: 'Tipo', obs: 'Observações' };
+  const avisos = r.avisos.map(esc);
+  if(r.escaneado) avisos.unshift('<b>PDF escaneado:</b> os números foram reconhecidos pela imagem e podem ter erro. Compare <b>cada dígito</b> com a imagem abaixo.' + (r.coords.some(p => p.duvida) ? ' Os pontos em amarelo tiveram leituras diferentes.' : ''));
+  const linhas = Object.keys(nomes).filter(k => c[k]).map(k => `<tr><td>${nomes[k]}</td><td>${esc(k === 'tipo' ? (r.tipos.join(', ') || 'não identifiquei a marcação') : c[k])}</td></tr>`).join('');
+  $('tRev').innerHTML = `
+    <h2 style="margin:16px 0 6px">Confira antes de verificar</h2>
+    ${linhas ? '<table class="tcampos"><tbody>' + linhas + '</tbody></table>' : ''}
+    ${avisos.length ? '<ul class="warns">' + avisos.map(a => '<li>' + a + '</li>').join('') + '</ul>' : ''}
+    ${r.imagem ? '<div class="timg"><img alt="Campo das coordenadas no Termo escaneado" src="' + r.imagem + '"></div>' : ''}
+    <label>Estas coordenadas são</label>
+    <div class="formato" id="tFmt"><button type="button" data-f="circ">◯ Voos separados</button><button type="button" data-f="poli">⬠ Pontas de uma área</button></div>
+    <div id="tPts"></div>
+    <button type="button" class="mini" id="tMais" style="margin-top:8px">+ Acrescentar ponto</button>
+    <div class="warns" id="tOrdem" style="margin:8px 0 0"></div>
+    <div class="row">
+      <div><label for="tAlt">Altura máxima</label><div class="altbox"><input id="tAlt" type="number" min="0" step="any"><select id="tAltUn" aria-label="Unidade da altura"><option value="m">metros</option><option value="ft">pés (ft)</option></select></div></div>
+      <div id="tRaioBox"><label for="tRaio">Raio (m)</label><input id="tRaio" type="number" min="0" step="any"></div>
+    </div>
+    <label for="tPerfil">Tipo de operação</label><select id="tPerfil">${$('perfil').innerHTML}</select>
+    <div class="hint">${r.colado ? '' : 'Sugestão pelo objetivo do Termo. '}Confira se é o tipo certo.</div>
+    <label for="tInicio">Início do voo <span style="font-weight:400;color:var(--muted)">(opcional)</span></label><input id="tInicio" type="datetime-local">
+    <div class="err" id="tErr"></div>
+    <div class="btns"><button type="button" class="btn" id="tOk" style="margin-top:6px">Conferi – verificar</button><button type="button" class="btn sec" id="tCancela" style="margin-top:6px">Cancelar</button></div>`;
+  const arred = n => Math.round(n * 100) / 100;
+  if(r.altura){ $('tAltUn').value = r.altura.pes ? 'ft' : 'm'; $('tAlt').value = arred(r.altura.pes ? r.altura.valor : r.altura.m); }
+  if(r.raio) $('tRaio').value = arred(r.raio.m);
+  $('tPerfil').value = r.colado ? $('perfil').value : r.perfil;
+  if(r.inicio && new Date(r.inicio) > new Date()) $('tInicio').value = r.inicio; // data que já passou não é preenchida
+  let fmt = r.formato;
+  const novoPonto = (valor, orig, duvida) => {
+    const d = document.createElement('div'); d.className = 'tpt' + (duvida ? ' duvida' : '');
+    d.innerHTML = '<b></b><input aria-label="Coordenada"><button type="button" class="mini" title="Tirar este ponto" aria-label="Tirar este ponto">✕</button><div class="orig"></div>';
+    d.querySelector('input').value = valor; d.querySelector('.orig').textContent = orig;
+    d.querySelector('button').onclick = () => { d.remove(); atualiza(); };
+    d.querySelector('input').oninput = atualiza;
+    $('tPts').appendChild(d);
+  };
+  // lê os pontos da tela, na ordem em que aparecem
+  const pontos = () => [...$('tPts').children].map((d, i) => { const p = parseCoord(d.querySelector('input').value); return { d, i, nome: d.dataset.nome || String(i + 1), ok: !!p && isFinite(p.lat) && isFinite(p.lon) && dentroRS(p.lat, p.lon), lat: p && p.lat, lon: p && p.lon }; });
+  function atualiza(){
+    [...$('tPts').children].forEach((d, i) => { d.querySelector('b').textContent = i + 1; });
+    document.querySelectorAll('#tFmt button').forEach(b => { b.classList.toggle('on', b.dataset.f === fmt); b.setAttribute('aria-pressed', b.dataset.f === fmt); });
+    $('tRaioBox').style.display = fmt === 'poli' ? 'none' : '';
+    const ps = pontos(); let msg = '';
+    if(fmt === 'poli' && ps.every(p => p.ok)){
+      const o = ordemPoligono(ps.map(p => [p.lat, p.lon]));
+      if(o.corrigido) msg = `Na ordem do Termo, as linhas se cruzam em "X". Vou ligar os pontos na ordem <b>${o.ordem.map(i => i + 1).join('-')}</b>, a única sem cruzamento. Confira o desenho no mapa.`;
+      else if(o.cruza) msg = 'Na ordem do Termo, as linhas se cruzam e não dá para saber a ordem certa. Coloque os pontos na ordem do contorno antes de verificar.';
+    }
+    $('tOrdem').innerHTML = msg ? '<li style="list-style:none">' + msg + '</li>' : '';
+  }
+  r.coords.forEach(p => { novoPonto(p.lat.toFixed(6) + ', ' + p.lon.toFixed(6), 'No documento: ' + (p.rotulo ? p.rotulo + ' ' : '') + p.trecho + (p.outra ? ' · segunda leitura: ' + p.outra.trecho : ''), p.duvida); });
+  document.querySelectorAll('#tFmt button').forEach(b => b.onclick = () => { fmt = b.dataset.f; atualiza(); });
+  $('tMais').onclick = () => { novoPonto('', 'Ponto digitado por você', false); atualiza(); };
+  $('tCancela').onclick = fecharTermo;
+  $('tOk').onclick = () => {
+    const erro = t => { $('tErr').textContent = t; };
+    const ps = pontos(), ruim = ps.find(p => !p.ok), alt = parseFloat($('tAlt').value), raio = parseFloat($('tRaio').value);
+    if(!fmt) return erro('Escolha se as coordenadas são voos separados ou as pontas de uma área.');
+    if(!ps.length) return erro('Não há nenhum ponto na lista.');
+    if(ruim) return erro(`Ponto ${ruim.i + 1}: coordenada não reconhecida ou fora do Rio Grande do Sul.`);
+    if(!(alt > 0)) return erro('Informe a altura máxima.');
+    if(fmt === 'circ' && !(raio >= 0)) return erro('Informe o raio (0 = só o ponto).');
+    if(fmt === 'poli' && ps.length < 3) return erro('Uma área precisa de pelo menos 3 pontos.');
+    const o = fmt === 'poli' ? ordemPoligono(ps.map(p => [p.lat, p.lon])) : null;
+    if(o && o.cruza && !o.corrigido) return erro('As linhas da área se cruzam. Coloque os pontos na ordem do contorno.');
+    erro('');
+    aplicarTermo({ fmt, pontos: o ? o.ordem.map(i => ps[i]) : ps, alt, un: $('tAltUn').value, raio, perfil: $('tPerfil').value, inicio: $('tInicio').value });
+  };
+  atualiza();
+  $('tRev').style.display = '';
+}
+
+// Preenche o formulário com os dados conferidos e verifica cada voo com a mesma conta de sempre (verificar)
+function aplicarTermo(d){
+  aplicandoTermo = true;
+  try {
+    limparResumoTermo();
+    $('altUn').value = d.un; $('alt').value = d.alt; dicaAlt();
+    $('perfil').value = d.perfil; if(mapa) atualizarFRZ();
+    $('inicio').value = d.inicio;
+    escolherFormato(d.fmt);
+    if(d.fmt === 'poli'){
+      $('vertices').value = d.pontos.map(p => p.lat.toFixed(6) + ', ' + p.lon.toFixed(6)).join('\n');
+      infoPoligono(); verificar();
+      if(mapa) mapa.fitBounds(L.latLngBounds(d.pontos.map(p => [p.lat, p.lon])), { maxZoom: 15, padding: [30, 30] });
+    } else {
+      $('raio').value = d.raio;
+      const lista = d.pontos.map((p, i) => {
+        $('coord').value = p.lat.toFixed(6) + ', ' + p.lon.toFixed(6); verificar();
+        return { lat: p.lat, lon: p.lon, raio: d.raio, n: i + 1, ...estado.veredito };
+      });
+      if(lista.length > 1){ termoPontos = lista; mostrarPontoTermo(0); }
+      if(mapa){ const b = L.latLngBounds([]); lista.forEach(p => b.extend(L.latLng(p.lat, p.lon).toBounds(Math.max(200, 2 * p.raio)))); mapa.fitBounds(b, { maxZoom: 15, padding: [20, 20] }); }
+    }
+  } finally { aplicandoTermo = false; }
+  $('out').closest('.card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+// Mostra o resultado completo de um dos voos do Termo e a lista de todos
+function mostrarPontoTermo(i){
+  const p = termoPontos[i], antes = aplicandoTermo; aplicandoTermo = true;
+  $('coord').value = p.lat.toFixed(6) + ', ' + p.lon.toFixed(6); verificar(); aplicandoTermo = antes;
+  $('tResumo').innerHTML = `<h2 style="margin:0 0 6px">Voos do Termo (${termoPontos.length})</h2>
+    <table style="margin-bottom:14px"><tbody>${termoPontos.map((q, k) => `<tr data-i="${k}" class="${k === i ? 'on' : ''}" tabindex="0" role="button"><td><b>${q.n}</b></td><td class="num">${q.lat.toFixed(5)}, ${q.lon.toFixed(5)}</td><td><span class="tag ${q.cls}">${q.big}</span><br><span class="hint">${q.locais}</span></td></tr>`).join('')}</tbody></table>
+    <div class="hint" style="margin:-8px 0 12px">Todos com ${altTxt(altEmFt())}, raio de ${fmtN(p.raio)} m, tipo ${PERFIS[$('perfil').value].nome}. Toque numa linha para ver o detalhe. Abaixo: <b>voo ${p.n}</b>.</div>`;
+  document.querySelectorAll('#tResumo tr[data-i]').forEach(tr => { tr.onclick = () => mostrarPontoTermo(+tr.dataset.i); tr.onkeydown = e => { if(e.key === 'Enter') tr.onclick(); }; });
+}
+
 $('escala').addEventListener('change', desenhar);
 $('perfil').addEventListener('change', () => { if(mapa) atualizarFRZ(); if(estado.lat!==null) verificar(); else desenhar(); });
 $('alt').addEventListener('input', dicaAlt);
