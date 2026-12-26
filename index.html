@@ -144,7 +144,7 @@
 <header>
   <h1>Verificador FRZ e Áreas Restritas – RS</h1>
   <span class="sub">Consulta rápida: o voo do drone entra em Zona de Restrição de Voo? Precisa de Termo de Coordenação?</span>
-  <span class="ver">v29 · 25/12/2026</span>
+  <span class="ver">v30 · 25/12/2026</span>
 </header>
 <div id="avisoAIP" role="status" style="display:none"></div>
 
@@ -300,15 +300,15 @@
 
     <div class="foot">
       <b>Orientação prévia – a confirmação oficial é feita no SARPAS.</b><br>
-      Cobre: FRZ de <b>aeródromos</b> (ICA 100-40, Art. 14), FRZ de <b>helipontos</b> cadastrados no AISWEB (Art. 15) e as <b>áreas proibidas, restritas e perigosas</b> que tocam o RS publicadas na AIP, ENR 5.1 (Art. 29) – <span id="eacFonte"></span>. <b>Não</b> cobre: TRA, TSA e áreas temporárias divulgadas por NOTAM ou Suplemento AIP, Rotas Especiais de Helicóptero (Art. 30) e NOTAM vigentes. Áreas cujo limite inferior está em nível de voo (FL) não afetam drones e não são mostradas.<br>
+      Cobre: FRZ de <b>aeródromos</b> (ICA 100-40, Art. 14), FRZ de <b>helipontos</b> cadastrados no AISWEB (Art. 15) e as <b>áreas proibidas, restritas e perigosas</b> que tocam o RS publicadas na AIP, ENR 5.1 (Art. 29) – <span id="eacFonte"></span>. <b>Não</b> cobre: FRZ de áreas de segurança ou locais de interesse estratégico (Arts. 13 e 16) que não estejam na ENR 5.1, TRA, TSA e áreas temporárias divulgadas por NOTAM ou Suplemento AIP, Rotas Especiais de Helicóptero (Art. 30) e NOTAM vigentes. Áreas cujo limite inferior está em nível de voo (FL) não afetam drones e não são mostradas.<br>
       Tabelas e figuras: ICA 100-40/2026, Figs. 2 a 5 (as vistas de perfil mostram a FRZ em degraus: em cada anel ela começa na altura indicada; voar exatamente nessa altura não entra – conferido no SARPAS em 19/11/2026). Geometria detalhada da ZAD/ZEA conforme ICA 100-40/2023 (itens 2.1.69–2.1.71), como referência interpretativa. Dados de aeródromos e helipontos: AISWEB/DECEA, consultados em 19/11/2026.
     </div>
   </section>
 </main>
 
-<script src="eac-rs.js?v=29"></script>
-<script src="frz.js?v=29"></script>
-<script src="termo.js?v=29"></script>
+<script src="eac-rs.js?v=30"></script>
+<script src="frz.js?v=30"></script>
+<script src="termo.js?v=30"></script>
 <script>
 const $ = id => document.getElementById(id);
 const COR = ['#b3261e','#e5483f','#f08c2a','#f2d03b','#8ccbe8'];
@@ -418,10 +418,13 @@ function analisePrazo({ perfilId, alt, areaKm2, proibida, intersecao, talvez, in
     p = p4; // para a conferência da data, usa o caso mais exigente
   }
   if(perfilId === 'aeroagricola') txt += ' Aeroagrícola com UA acima de 25 kg, até 100 pés, sem FRZ/área restrita: 30 minutos (Art. 57, § 1º, II).';
+  if(perfilId === 'especial') txt += ' O período do voo também não pode passar de <b>4 dias</b> da data do pedido (Art. 56, IV).' + (alt > 400 ? ' <b>Acima de 400 ft</b> esse prazo não basta: veja o aviso abaixo.' : '');
   if(!inicio) return { cls: '', titulo: 'Prazo de antecedência', txt: txt + ' <span class="hint">Preencha "Início do voo" para conferir.</span>' };
   const falta = (new Date(inicio) - new Date()) / 60000; // minutos até o início
   if(falta < 0) return { cls: 'nao', titulo: 'SARPAS: não aceito – início no passado', txt: `O início informado já passou. ${txt}` };
   if(falta < p.min) return { cls: 'nao', titulo: 'SARPAS: não aceito – prazo insuficiente', txt: `O voo começa daqui a ${fmtDuracao(falta)}, mas é preciso pedir com pelo menos <b>${p.txt}</b> de antecedência (ICA 100-40, Art. 56, I e ${p.base}). Mude a data do voo ou ajuste a operação.` };
+  if(perfilId === 'especial' && falta > 4*DIA) return { cls: 'nao', titulo: 'SARPAS: não aceito – mais de 4 dias à frente', txt: `O voo começa daqui a ${fmtDuracao(falta)}. Na Operação Aérea Especial, o período do voo não pode passar de <b>4 dias</b> da data do pedido (ICA 100-40, Art. 56, IV).` };
+  if(perfilId === 'especial' && alt > 400) return { cls: '', titulo: 'Prazo de antecedência: a confirmar', txt: `O voo começa daqui a ${fmtDuracao(falta)}. ${txt}` };
   if(falta > 90*DIA) return { cls: 'nao', titulo: 'SARPAS: não aceito – pedido cedo demais', txt: `O voo começa daqui a ${fmtDuracao(falta)}; o pedido não pode ser feito com mais de 90 dias corridos de antecedência (ICA 100-40, Art. 56, II).` };
   return { cls: 'ok', titulo: 'Prazo de antecedência OK', txt: `O voo começa daqui a ${fmtDuracao(falta)}. ${txt}` };
 }
@@ -516,7 +519,7 @@ function verificar(){
   } else if(dentro.length || eR.length){
     cls='dentro'; big='Termo de Coordenação obrigatório';
     const partes = [];
-    if(dentro.length) partes.push(`<b>entra em FRZ</b> de ${dentro.map(r=>`<b>${r.ad.id}</b> (${r.ad.cidade})`).join(', ')} – ICA 100-40, Art. 28 ("É obrigatória a apresentação do Termo de Coordenação quando a Operação possuir interseção com FRZ"); dispensado apenas em Área Adequada (Art. 28, parágrafo único)`);
+    if(dentro.length) partes.push(`<b>entra em FRZ</b> de ${dentro.map(r=>`<b>${r.ad.id}</b> (${r.ad.cidade})`).join(', ')} – ICA 100-40, Art. 28 ("É obrigatória a apresentação do Termo de Coordenação quando a Operação possuir interseção com FRZ"); dispensado em Área Adequada (Art. 28, parágrafo único); na análise, a Organização Regional também pode dispensá-lo ou substituí-lo (Art. 61, III)`);
     if(eR.length) partes.push(`<b>toca área restrita</b> ${eR.map(nomeE).join(', ')} – ICA 100-40, Art. 29, II ("é obrigatória a apresentação do Termo de Coordenação quando a operação possuir interseção com TRA, TSA ou área restrita")`);
     txt = 'O voo ' + partes.join('; e ') + '.';
   } else if(indef.length || eI.length){
@@ -527,7 +530,7 @@ function verificar(){
   } else {
     cls='fora'; big='NÃO ENTRA EM FRZ nem em área restrita/proibida';
     txt= res.length ? 'O voo fica fora das FRZ dos aeródromos e helipontos cadastrados próximos e das áreas proibidas/restritas da AIP (ENR 5.1). Não há necessidade de Termo de Coordenação por esses motivos (Arts. 14, 15, 28 e 29).' : 'Nenhum aeródromo cadastrado num raio de 20 km nem heliponto, área proibida ou restrita no local.';
-    txt += ' <b>Atenção:</b> TRA/TSA e áreas temporárias são divulgadas por NOTAM/Suplemento AIP – ver aviso no rodapé.';
+    txt += ' <b>Atenção – este verificador não confere:</b> FRZ de áreas de segurança (presídios, barragens, subestações, áreas militares… – Arts. 13 e 16), Rota Especial de Helicóptero, onde o voo é proibido (Art. 30), e TRA/TSA ou áreas temporárias divulgadas por NOTAM/Suplemento AIP. Confira no SARPAS.';
   }
   const linhasE = eac.map(e => {
     const tipo = {P:'Área proibida', R:'Área restrita', D:'Área perigosa'}[e.a.tipo];
@@ -544,7 +547,9 @@ function verificar(){
     if(alt > 200) warns.push('Operação recreativa: altura máxima de 200 ft (60 m) acima do solo (ICA 100-40, Art. 32, I).');
     if(raio > 300) warns.push(poli ? 'Operação recreativa: distância horizontal máxima de 300 m (ICA 100-40, Art. 32, II). Há ponto do polígono a mais de 300 m do centro da área – confira a distância até o piloto.' : 'Operação recreativa: distância horizontal máxima de 300 m (ICA 100-40, Art. 32, II).');
   }
+  if(perfilId === 'especial' && alt > 400) warns.push('<b>Aérea Especial acima de 400 ft:</b> essa operação deve manter altura de até 400 ft (ICA 100-40, Art. 44, § 1º, V). Acima disso, só órgão acreditado pelo DECEA com necessidade de resposta imediata, em espaço aéreo segregado e com Acordo Operacional já estabelecido (Art. 45).');
   if(perfilId === 'estrutura'){
+    warns.push('<b>Entorno de estrutura:</b> só vale para voo a até <b>30 m</b> do obstáculo e no máximo <b>5 m</b> acima dele (ICA 100-40, Art. 7º, XLII). Fora disso, escolha outro tipo de operação: as FRZ podem ser maiores e o resultado pode mudar.');
     if(res.some(r => r.ad.tipo === 'AD' && !r.incompleto && r.status !== 'fora')) warns.push('Operação no entorno de estrutura perto de aeroporto: "manter-se afastado, no mínimo, 500 metros" (ICA 100-40, Fig. 2, nota 4).');
     if(res.some(r => r.ad.tipo === 'HP' && r.status !== 'fora')) warns.push('Operação no entorno de estrutura perto de heliponto: "manter-se afastado, no mínimo, 200 metros" (ICA 100-40, Fig. 4, nota 4).');
   }

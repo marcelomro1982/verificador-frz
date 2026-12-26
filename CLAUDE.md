@@ -34,7 +34,7 @@ Contexto para o Claude Code trabalhar neste projeto.
 - Área em polígono: FRZ pelo contorno (mesmo espaço entre pontos do círculo) + grade no interior, pior caso; áreas P/R/D por interseção exata dos lados; prazo "> 100 km²" usa a área do polígono.
 - SBSM RWY 02/20 está fechada (SUP N0057, até 26/04/2029), mas o SARPAS continua usando ela nas FRZ. **Decisão do Marcelo (25/11/2026):** considerar a 02/20 igual ao SARPAS.
 - SJRG: cabeceiras não publicadas → resultado "indefinido".
-- **Prazo de antecedência** (Arts. 56 e 57): 30 min sem FRZ/área restrita; 4 dias com interseção (ou aerolevantamento, ou área > 100 km²); 8 dias acima de 400 ft ou Atípica; Aérea Especial 30 min. Considera UA ≤ 25 kg e VLOS. Conferido com print do SARPAS em 19/11/2026 (SDWY, 390 ft: SARPAS "Não aceito – prazo insuficiente").
+- **Prazo de antecedência** (Arts. 56 e 57): 30 min sem FRZ/área restrita; 4 dias com interseção (ou aerolevantamento, ou área > 100 km²); 8 dias acima de 400 ft ou Atípica; Aérea Especial 30 min, e o voo não pode passar de 4 dias do pedido (Art. 56, IV; v30). Considera UA ≤ 25 kg e VLOS. Conferido com print do SARPAS em 19/11/2026 (SDWY, 390 ft: SARPAS "Não aceito – prazo insuficiente").
 
 ## Regras de trabalho
 - **Não inventar.** Toda regra deve vir da legislação (ICA 100-40/2026, RBAC-E 94, RBAC 100, Resolução ANAC 806/2026) ou de fonte oficial (AISWEB/DECEA). Se houver dúvida, perguntar ao Marcelo e avisar que não há certeza.
@@ -50,7 +50,7 @@ Contexto para o Claude Code trabalhar neste projeto.
 
 ## Pendências
 1. ~~Perfil Recreativo com FRZ ou área restrita~~ – resolvido na v25. Nos testes de 15/12/2026 (FRZ da SBSM) e 23/12/2026 (área restrita SBR520 SEPÉ) o SARPAS negou automaticamente ("o perfil Voo Recreativo não é elegível para análise técnica humana nem para mitigação"). A ICA 100-40/2026 foi lida em 23/12/2026 e nenhum artigo proíbe esse voo (Arts. 28, 29, 32, 40 e 56): é comportamento do SARPAS. **Decisão do Marcelo (23/12/2026):** manter "Termo de Coordenação obrigatório" (Arts. 28 e 29, II) e mostrar um aviso.
-2. TRA/TSA e áreas temporárias ainda não entram no cálculo (vêm por NOTAM/Suplemento AIP).
+2. Não entram no cálculo: TRA/TSA e áreas temporárias (NOTAM/Suplemento AIP), FRZ de áreas de segurança fora da ENR 5.1 (Arts. 13 e 16) e Rota Especial de Helicóptero (Art. 30). A página avisa isso no resultado "não entra" (v30).
 3. **A cada nova emenda AIRAC da AIP, rodar `ferramentas/extrair-eac.js` de novo** (só na data de vigência). O texto da fonte precisa ter "efetiva DD MMM AAAA": é dele que sai o aviso de emenda da página (`emendaAIP` em `frz.js`, v29). Lista oficial: https://aisweb.decea.mil.br/eaip/ (próxima: A 01 e A 02/2027, vigência 21/01/2027). Se a ENR 5.1 não mudar, atualizar só a data da fonte. Os dados atuais vêm da AIP ENR 5.1, emenda A 25/2026 (efetiva 24/12/2026).
 4. Reconferir a lista de helipontos no AISWEB (Aeródromos → Tipo Heliponto, UF RS) de tempos em tempos.
 

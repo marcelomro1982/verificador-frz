@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## v30 – 25/12/2026
+Conferência das regras da página com o texto da ICA 100-40/2026 (tabelas das Figs. 2 e 4 e Arts. 25, 28, 29, 32, 56 e 57: certos). Ajustes:
+- **Correção – prazo da Aérea Especial:** voo que começa a mais de 4 dias do pedido agora aparece como "não aceito" (Art. 56, IV). Antes dizia "Prazo OK".
+- Aérea Especial acima de 400 ft: aviso do limite e da exceção (Arts. 44, § 1º, V, e 45); o prazo aparece como "a confirmar".
+- Entorno de estrutura: aviso de que só vale até 30 m do obstáculo e 5 m acima dele (Art. 7º, XLII).
+- Resultado "não entra": agora diz ali mesmo o que não é conferido (FRZ de áreas de segurança, Rota Especial de Helicóptero, TRA/TSA e áreas temporárias).
+- Texto da dispensa do Termo: além da Área Adequada, a Organização Regional pode dispensar ou substituir (Art. 61, III).
+- O cálculo das FRZ não mudou.
+
 ## v29 – 25/12/2026
 - **Ordem das caixas** (pedido do Marcelo): "Dados do voo" fica em primeiro e a leitura do Termo em segundo.
 - **Ler print ou foto**: o mesmo botão do Termo aceita imagem (no computador, também Ctrl+V). A página procura as coordenadas, lê a imagem duas vezes e marca em amarelo onde as leituras não batem. Tudo no próprio aparelho, com conferência obrigatória. Print do próprio Termo aproveita também altura e raio.
