@@ -1,6 +1,6 @@
-// Leitor do Termo de Coordenação (v26)
+// Leitor do Termo de Coordenação (v26) e de prints/fotos com coordenadas (v29)
 // Lê os campos 15 a 22 ("Características da área de operação" e "Características da operação") de um PDF.
-// O PDF é lido no próprio aparelho: o arquivo não é enviado para lugar nenhum.
+// O PDF ou a imagem é lido no próprio aparelho: o arquivo não é enviado para lugar nenhum.
 // Os campos são achados pelo NOME, não pelo número: há Termos em que a numeração muda (o 17 aparece duas vezes).
 // Funciona no navegador (com pdf.js e, para PDF escaneado, tesseract.js) e no Node (só a lógica, para os testes).
 
@@ -53,7 +53,9 @@ function acharCoordenadas(textoOriginal) {
   const coords = []; let ultimo = 0;
   for (let i = 0; i < achados.length; i++) {
     const a = achados[i], b = achados[i + 1];
-    if (!b || a.lat === b.lat) { problemas.push(texto.slice(a.pos, a.fim).trim() + ' (sem par)'); ultimo = a.fim; continue; }
+    // longitude numa linha e latitude na linha de baixo: costuma ser o fim de um ponto e o começo do outro, a não ser que esteja escrito "Longitude"
+    const troca = b && !a.lat && b.lat && /\n/.test(texto.slice(a.fim, b.pos)) && !/lon(g(itude)?)?\.?\s*:?\s*$/i.test(texto.slice(ultimo, a.pos));
+    if (!b || a.lat === b.lat || troca) { problemas.push(texto.slice(a.pos, a.fim).trim() + ' (sem par)'); ultimo = a.fim; continue; }
     const la = a.lat ? a : b, lo = a.lat ? b : a;
     const rotulo = texto.slice(ultimo, a.pos).split(/\n/).pop().replace(/latitude|longitude|lat\b|long?\b/gi, '').replace(/[\s:;,.\-/]+$/, '').trim().slice(-24);
     coords.push({ lat: la.v, lon: lo.v, trecho: texto.slice(a.pos, b.fim).replace(/\s+/g, ' ').trim(), rotulo, assumido: a.assumido || b.assumido });
@@ -282,15 +284,26 @@ function carregarScript(url) {
 }
 
 // Apaga as linhas da tabela (traços longos): o texto encostado nelas era pulado no reconhecimento de letras
-function apagarLinhas(cv, minimo) {
+// grossura: só apaga traços finos (em prints, uma faixa escura não é linha de tabela)
+function apagarLinhas(cv, minimo, grossura = Infinity) {
   const ctx = cv.getContext('2d'), W = cv.width, H = cv.height, img = ctx.getImageData(0, 0, W, H), d = img.data;
   const escuro = new Uint8Array(W * H);
   for (let i = 0; i < W * H; i++) escuro[i] = d[4 * i] + d[4 * i + 1] + d[4 * i + 2] < 480 ? 1 : 0;
-  const apaga = (ini, passo, n) => { for (let k = 0; k < n; k++) { const p = 4 * (ini + k * passo); d[p] = d[p + 1] = d[p + 2] = 255; } };
+  // grossura do traço no ponto i, medida na direção cruzada
+  const fino = (i, passo) => { let c = 1; for (let k = i - passo; k >= 0 && escuro[k] && c <= grossura; k -= passo) c++; for (let k = i + passo; k < W * H && escuro[k] && c <= grossura; k += passo) c++; return c <= grossura; };
+  const apaga = (ini, passo, n) => { for (let k = 0; k < n; k++) { const i = ini + k * passo; if (grossura < Infinity && !fino(i, passo === 1 ? W : 1)) continue; const p = 4 * i; d[p] = d[p + 1] = d[p + 2] = 255; } };
   const varre = (ini, passo, n) => { let c = 0; for (let k = 0; k <= n; k++) { if (k < n && escuro[ini + k * passo]) c++; else { if (c >= minimo) apaga(ini + (k - c) * passo, passo, c); c = 0; } } };
   for (let y = 0; y < H; y++) varre(y * W, 1, W);
   for (let x = 0; x < W; x++) varre(x, W, H);
   ctx.putImageData(img, 0, 0);
+}
+
+// Marca os pontos em que as duas leituras da imagem não deram o mesmo número
+function compararLeituras(r, segunda) {
+  const igual = (a, b) => b && Math.abs(a.lat - b.lat) < 1e-6 && Math.abs(a.lon - b.lon) < 1e-6;
+  const mesma = segunda.length === r.coords.length;
+  r.coords.forEach((c, k) => { c.duvida = mesma ? !igual(c, segunda[k]) : !segunda.some(x => igual(c, x)); if (c.duvida && segunda.length === r.coords.length) c.outra = segunda[k]; });
+  if (segunda.length !== r.coords.length) r.avisos.unshift(`As duas leituras da imagem acharam quantidades diferentes de pontos (${r.coords.length} e ${segunda.length}). Confira com o original.`);
 }
 
 // PDF escaneado: reconhece as letras pela imagem. O campo das coordenadas é lido duas vezes, em tamanhos diferentes, e comparado.
@@ -319,13 +332,99 @@ async function lerEscaneado(doc, total, progresso) {
       etapa = 'Conferindo as coordenadas…';
       const segunda = semRepetidas(acharCoordenadas(limpaOCR((await ocr.recognize(corte)).data.text)).coords);
       const r = interpretarTermo(ext);
-      const igual = (a, b) => b && Math.abs(a.lat - b.lat) < 1e-6 && Math.abs(a.lon - b.lon) < 1e-6;
-      r.coords.forEach((c, k) => { c.duvida = !igual(c, segunda[k]); if (c.duvida && segunda.length === r.coords.length) c.outra = segunda[k]; });
-      if (segunda.length !== r.coords.length) r.avisos.unshift(`As duas leituras da imagem acharam quantidades diferentes de pontos (${r.coords.length} e ${segunda.length}). Confira com o Termo.`);
+      compararLeituras(r, segunda);
       return { ...ext, ...r, escaneado: true, imagem: corte.toDataURL('image/png') };
     }
     return { campos: {}, coords: [], avisos: [], altura: null, raio: null, formato: null, perfil: 'padrao', tipos: [], inicio: null, escaneado: true };
   } finally { await ocr.terminate(); }
 }
 
-if (typeof module !== 'undefined') module.exports = { limpaTexto, acharCoordenadas, semRepetidas, medidas, cruzamentos, poligonoCruza, ordemPoligono, sugestaoOrdem, pontasFinas, extrairCampos, interpretarTermo, limpaOCR };
+// ===== Print de tela ou foto (v29) =====
+// Texto solto de uma tela: além das coordenadas há horas, telefones e outros números. Só avisa do que parece coordenada.
+function interpretarPrint(texto) {
+  const pareceCoord = p => /°|sem par/.test(p) || /^-?0?(2[6-9]|3[0-4]|4[89]|5[0-8])[\d.,]{4,}/.test(p.trim());
+  const { coords, problemas } = acharCoordenadas(texto), r = interpretarTermo({ campos: { coordenadas: ' ' }, texto: '' });
+  r.coords = semRepetidas(coords); r.formato = r.coords.length < 3 ? 'circ' : null; r.avisos = [];
+  const ruins = problemas.filter(pareceCoord);
+  if (ruins.length) r.avisos.push('Não entendi este trecho da imagem: ' + ruins.map(p => '"' + p + '"').join(', ') + '. Confira se falta algum ponto.');
+  if (r.coords.some(c => c.assumido)) r.avisos.push('Há coordenada sem S/O nem sinal de menos: considerei Sul e Oeste.');
+  return r;
+}
+// Trocas comuns no reconhecimento do sinal de grau e dos minutos: 29*30'36" · 29º30' · 29° 30 ' 36 "
+// e o S lido como 8 ou 5 no fim de uma latitude (294424S → 2944248): latitude junta tem 6 números, então o sétimo só pode ser a letra
+const limpaGraus = t => t.replace(/(^|[^\d.,])((?:2[6-9]|3[0-4])[0-5]\d[0-5]\d)[85$](?![\d.,])/g, '$1$2S').replace(/(\d{2})\s?[*ºo®]\s?(?=\d{1,2}\s?[.,'"’‘´`′])/g, '$1°');
+
+async function abrirImagem(arquivo) {
+  const url = URL.createObjectURL(arquivo);
+  try { const img = new Image(); img.src = url; await img.decode(); if (!img.naturalWidth) throw 0; return img; }
+  catch (e) { throw Object.assign(new Error('imagem inválida'), { name: 'ImagemInvalida' }); }
+  finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
+}
+// Copia a faixa y1–y2 da imagem no tamanho z, em cinza e com letra escura em fundo claro
+function prepararImagem(img, z, y1 = 0, y2 = img.naturalHeight) {
+  const cv = document.createElement('canvas'); cv.width = Math.round(img.naturalWidth * z); cv.height = Math.max(1, Math.round((y2 - y1) * z));
+  const ctx = cv.getContext('2d', { willReadFrequently: true }); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.imageSmoothingQuality = 'high'; ctx.drawImage(img, 0, y1, img.naturalWidth, y2 - y1, 0, 0, cv.width, cv.height);
+  const im = ctx.getImageData(0, 0, cv.width, cv.height), d = im.data; let soma = 0;
+  for (let i = 0; i < d.length; i += 4) { const c = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]; soma += c; d[i] = d[i + 1] = d[i + 2] = c; }
+  if (soma / (d.length / 4) < 115) for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = d[i + 2] = 255 - d[i]; // tela em modo escuro
+  // compara cada ponto com o fundo em volta: uniformiza balões de conversa, faixas coloridas e sombras de foto
+  const w = cv.width, a = cv.height, R = Math.round(24 * z), I = new Float64Array((w + 1) * (a + 1));
+  for (let y = 0; y < a; y++) { let l = 0; for (let x = 0; x < w; x++) { l += d[4 * (y * w + x)]; I[(y + 1) * (w + 1) + x + 1] = I[y * (w + 1) + x + 1] + l; } }
+  for (let y = 0; y < a; y++) for (let x = 0; x < w; x++) {
+    const x0 = Math.max(0, x - R), x1 = Math.min(w, x + R + 1), t = Math.max(0, y - R), u = Math.min(a, y + R + 1), p = 4 * (y * w + x);
+    const m = (I[u * (w + 1) + x1] - I[t * (w + 1) + x1] - I[u * (w + 1) + x0] + I[t * (w + 1) + x0]) / ((x1 - x0) * (u - t));
+    d[p] = d[p + 1] = d[p + 2] = Math.max(0, Math.min(255, 255 - 2.2 * (m - 8 - d[p])));
+  }
+  ctx.putImageData(im, 0, 0); apagarLinhas(cv, Math.round(70 * z), Math.ceil(5 * z)); return cv;
+}
+
+async function lerImagem(arquivo, progresso) {
+  progresso('Abrindo a imagem…');
+  const img = await abrirImagem(arquivo), W = img.naturalWidth, H = img.naturalHeight;
+  progresso('Preparando o reconhecimento de letras… na primeira vez demora mais.');
+  if (typeof Tesseract === 'undefined') await carregarScript(TESSERACT);
+  let etapa = 'Lendo a imagem…';
+  const ocr = await Tesseract.createWorker('eng', 1, { logger: m => { if (m.status === 'recognizing text') progresso(`${etapa} ${Math.round(m.progress * 100)}%`); } }); // 'eng' acertou mais os números que 'por' nos testes com prints
+  const limite = (z, alt) => Math.min(z, Math.sqrt(12e6 / (W * alt))); // o iPhone não aceita imagem muito maior que isso
+  const ler = async (cv, z, y0, modo) => {
+    await ocr.setParameters({ tessedit_pageseg_mode: modo });
+    const { data } = await ocr.recognize(cv, { rotateAuto: true }), ps = data.words.filter(w => w.text.trim());
+    const hs = ps.map(w => w.bbox.y1 - w.bbox.y0).sort((a, b) => a - b), h = (hs[hs.length >> 1] || 20) / z;
+    return ps.map(w => ({ s: w.text, x: w.bbox.x0 / z, y: y0 + (w.baseline ? (w.baseline.y0 + w.baseline.y1) / 2 : w.bbox.y1) / z, w: (w.bbox.x1 - w.bbox.x0) / z, h }));
+  };
+  const texto = ls => limpaGraus(limpaOCR(ls.map(l => l.t).join('\n')));
+  // interpreta uma leitura: print ou foto do próprio Termo aproveita também altura, raio, objetivo…
+  const entende = ps => {
+    const ext = extrairCampos(ps);
+    if (ext.campos.coordenadas) {
+      for (const k in ext.campos) ext.campos[k] = limpaOCR(ext.campos[k]);
+      ext.campos.coordenadas = limpaGraus(ext.campos.coordenadas);
+      const r = interpretarTermo(ext); if (r.coords.length) return { ...ext, ...r, ehTermo: true };
+    }
+    return { faixa: {}, ...interpretarPrint(texto(linhasTermo(ps))), campos: {}, texto: '', ehTermo: false };
+  };
+  const melhor = (p, q) => q.coords.length > p.coords.length || (q.coords.length === p.coords.length && q.avisos.length < p.avisos.length);
+  try {
+    const z1 = limite(W < 1000 ? 2 : 1, H), cv = prepararImagem(img, z1);
+    let ps = await ler(cv, z1, 0, '6'), r = entende(ps);
+    if (!r.coords.length) { etapa = 'Tentando de outro jeito…'; const p2 = await ler(cv, z1, 0, '11'), r2 = entende(p2); if (r2.coords.length || !ps.length) { ps = p2; r = r2; } }
+    // segunda leitura: só a faixa das coordenadas, em outro tamanho
+    const tem = l => { const a = acharCoordenadas(limpaGraus(limpaOCR(l.t))); return a.coords.length || a.problemas.some(p => /°|sem par|\d{5,}/.test(p)); };
+    const ls = linhasTermo(ps), h = ls.length ? ls[0].h : 12, ys = ls.filter(tem).map(l => l.y); let y1 = 0, y2 = H;
+    if (r.ehTermo) { const f = r.faixa.coordenadas; y1 = f.y1 - 0.5 * h; y2 = isFinite(f.y2) ? f.y2 + 0.3 * h : f.y1 + 14 * h; }
+    else if (r.coords.length && ys.length) { y1 = Math.min(...ys) - 3 * h; y2 = Math.max(...ys) + 2.5 * h; }
+    y1 = Math.max(0, y1); y2 = Math.min(H, y2);
+    const z2 = limite(z1 * 1.5, y2 - y1), corte = prepararImagem(img, z2, y1, y2);
+    etapa = 'Conferindo as coordenadas…';
+    let r2 = entende(await ler(corte, z2, y1, '6'));
+    if (!r2.coords.length && !r.coords.length) return { ...r, print: true };
+    if (!r.ehTermo && melhor(r, r2)) [r, r2] = [r2, r];
+    compararLeituras(r, r2.coords);
+    const ver = document.createElement('canvas'), zv = Math.min(2, 1600 / W); ver.width = W * zv; ver.height = (y2 - y1) * zv;
+    ver.getContext('2d').drawImage(img, 0, y1, W, y2 - y1, 0, 0, ver.width, ver.height);
+    return { ...r, escaneado: true, print: true, cabe: !r.ehTermo && W <= 1300, imagem: ver.toDataURL('image/png') };
+  } finally { await ocr.terminate(); }
+}
+
+if (typeof module !== 'undefined') module.exports = { limpaTexto, acharCoordenadas, semRepetidas, medidas, cruzamentos, poligonoCruza, ordemPoligono, sugestaoOrdem, pontasFinas, extrairCampos, interpretarTermo, interpretarPrint, limpaGraus, limpaOCR };

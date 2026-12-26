@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## v29 – 25/12/2026
+- **Ordem das caixas** (pedido do Marcelo): "Dados do voo" fica em primeiro e a leitura do Termo em segundo.
+- **Ler print ou foto**: o mesmo botão do Termo aceita imagem (no computador, também Ctrl+V). A página procura as coordenadas, lê a imagem duas vezes e marca em amarelo onde as leituras não batem. Tudo no próprio aparelho, com conferência obrigatória. Print do próprio Termo aproveita também altura e raio.
+- **Aviso de nova emenda da AIP**: faixa no alto da página a partir de 7 dias antes da próxima data AIRAC (ciclo de 28 dias) e, depois dela, aviso de "atualização pendente" (também no resultado) até os dados serem trocados. A conta é pela data, a página não consulta o AISWEB.
+- Leitor de coordenadas: longitude no fim de uma linha não se junta mais com a latitude da linha de baixo (quando faltava uma latitude, podia misturar dois pontos).
+- O cálculo das FRZ não mudou.
+
 ## v28 – 25/12/2026
 - **Pontos fora de sequência sem cruzamento** (observado pelo Marcelo): quando o traço vai até um ponto e volta quase pelo mesmo caminho, formando uma ponta muito fina, ela aparece em **laranja** no desenho, com aviso e sugestão de ordem quando a troca com um ponto vizinho resolve.
 - É só um aviso: se a área for assim mesmo, dá para verificar. Vale para a conferência do Termo e para o polígono feito à mão.

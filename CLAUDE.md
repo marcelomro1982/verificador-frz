@@ -10,7 +10,7 @@ Contexto para o Claude Code trabalhar neste projeto.
 ## Arquivos
 - `index.html` – a página (abre direto no navegador; publicada em https://marcelomro1982.github.io/verificador-frz/). Carrega `frz.js` e o Leaflet (mapa de satélite, via cdnjs; sem internet usa o mapa desenhado simples).
 - `frz.js` – toda a lógica: dados dos aeródromos, tabelas da ICA 100-40 e cálculo das zonas. Funciona no navegador e no Node.
-- `termo.js` (v26) – leitor do Termo de Coordenação em PDF: acha os campos 15 a 22 pelo nome e interpreta coordenadas, altura e raio. Lê no próprio aparelho (pdf.js; tesseract.js só para PDF escaneado; versões fixas, via jsdelivr). A conferência pelo usuário antes de verificar é obrigatória: um dígito errado pode dar um "não entra" falso.
+- `termo.js` (v26) – leitor do Termo de Coordenação em PDF: acha os campos 15 a 22 pelo nome e interpreta coordenadas, altura e raio. Lê no próprio aparelho (pdf.js; tesseract.js só para PDF escaneado; versões fixas, via jsdelivr). Desde a v29 lê também print/foto (`lerImagem`, tesseract "eng", duas leituras comparadas). A conferência pelo usuário antes de verificar é obrigatória: um dígito errado pode dar um "não entra" falso.
 - `termos de coordenação/` – Termos reais, só para teste neste computador. Têm dados pessoais: **nunca enviar ao GitHub** nem copiar nomes, telefones ou coordenadas deles para os testes (usar dados fictícios).
 - `testes/teste-frz.js` e `testes/teste-termo.js` – testes da lógica: `node testes/teste-frz.js` e `node testes/teste-termo.js`.
 - `docs/diretrizes-de-resposta.md` – regras de resposta e tabelas da norma.
@@ -51,7 +51,7 @@ Contexto para o Claude Code trabalhar neste projeto.
 ## Pendências
 1. ~~Perfil Recreativo com FRZ ou área restrita~~ – resolvido na v25. Nos testes de 15/12/2026 (FRZ da SBSM) e 23/12/2026 (área restrita SBR520 SEPÉ) o SARPAS negou automaticamente ("o perfil Voo Recreativo não é elegível para análise técnica humana nem para mitigação"). A ICA 100-40/2026 foi lida em 23/12/2026 e nenhum artigo proíbe esse voo (Arts. 28, 29, 32, 40 e 56): é comportamento do SARPAS. **Decisão do Marcelo (23/12/2026):** manter "Termo de Coordenação obrigatório" (Arts. 28 e 29, II) e mostrar um aviso.
 2. TRA/TSA e áreas temporárias ainda não entram no cálculo (vêm por NOTAM/Suplemento AIP).
-3. **A cada nova emenda AIRAC da AIP, rodar `ferramentas/extrair-eac.js` de novo.** Os dados atuais vêm da AIP ENR 5.1, emenda A 25/2026 (efetiva 24/12/2026).
+3. **A cada nova emenda AIRAC da AIP, rodar `ferramentas/extrair-eac.js` de novo** (só na data de vigência). O texto da fonte precisa ter "efetiva DD MMM AAAA": é dele que sai o aviso de emenda da página (`emendaAIP` em `frz.js`, v29). Lista oficial: https://aisweb.decea.mil.br/eaip/ (próxima: A 01 e A 02/2027, vigência 21/01/2027). Se a ENR 5.1 não mudar, atualizar só a data da fonte. Os dados atuais vêm da AIP ENR 5.1, emenda A 25/2026 (efetiva 24/12/2026).
 4. Reconferir a lista de helipontos no AISWEB (Aeródromos → Tipo Heliponto, UF RS) de tempos em tempos.
 
 Fora da lista por decisão do Marcelo (19/11/2026): cabeceiras do SJRG (Rio Grande) e de SBCO (Canoas).

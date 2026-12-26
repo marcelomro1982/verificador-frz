@@ -121,6 +121,8 @@
   summary{cursor:pointer;font-weight:600;color:var(--navy)}
   .mono{font-family:"IBM Plex Mono",monospace}
   a.gm{font-size:13px;color:var(--accent)}
+  #avisoAIP{background:var(--warnbg);border-left:4px solid #d9a21b;padding:10px 16px;font-size:14px;line-height:1.45} #avisoAIP.vencida{background:#fdecea;border-color:var(--bad)}
+  #avisoAIP a{color:var(--accent)} #avisoAIP .mini{margin-left:8px}
   /* leitor do Termo de Coordenação (v26) */
   main > section{min-width:0} /* a imagem do Termo escaneado rola dentro do quadro, sem alargar a página no celular */
   .tcampos{margin:8px 0;font-size:12.5px} .tcampos td{padding:4px 6px} .tcampos td:first-child{color:var(--muted);white-space:nowrap}
@@ -134,7 +136,7 @@
   .tpt b{grid-area:1/1} .tpt input{grid-area:1/2/2/6} .tpt .sobe{grid-area:2/3} .tpt .desce{grid-area:2/4} .tpt .tira{grid-area:2/5}
   .tpt .orig{grid-area:2/2;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
   .tpt.duvida input{border-color:#d9a21b;background:var(--warnbg)}
-  .timg{overflow:auto;max-height:240px;border:1px solid var(--line);border-radius:6px;margin:8px 0} .timg img{display:block;width:100%;min-width:620px}
+  .timg{overflow:auto;max-height:240px;border:1px solid var(--line);border-radius:6px;margin:8px 0} .timg img{display:block;width:100%;min-width:620px} .timg.cabe img{min-width:0}
   #tResumo tr[data-i]{cursor:pointer} #tResumo tr[data-i]:hover{background:#eef3f8} #tResumo tr.on{background:#eef3f8}
 </style>
 </head>
@@ -142,23 +144,12 @@
 <header>
   <h1>Verificador FRZ e Áreas Restritas – RS</h1>
   <span class="sub">Consulta rápida: o voo do drone entra em Zona de Restrição de Voo? Precisa de Termo de Coordenação?</span>
-  <span class="ver">v28 · 25/12/2026</span>
+  <span class="ver">v29 · 25/12/2026</span>
 </header>
+<div id="avisoAIP" role="status" style="display:none"></div>
 
 <main>
   <section>
-    <div class="card" id="termoCard" style="margin-bottom:14px">
-      <h2>Termo de Coordenação</h2>
-      <button type="button" class="gps" id="tBtn" style="margin-top:0">📄 Ler Termo (PDF)</button>
-      <input type="file" id="tArq" accept="application/pdf,.pdf" style="display:none">
-      <div class="hint">Lê os campos 15 a 22 e mostra para você conferir. O PDF é lido <b>neste aparelho</b> e não é enviado para nenhum site (precisa de internet para carregar o leitor).</div>
-      <details><summary>Ou colar várias coordenadas de uma vez</summary>
-        <textarea id="tCola" rows="4" style="margin-top:8px" placeholder="Cole aqui o texto com as coordenadas (Termo, e-mail, WhatsApp…)"></textarea>
-        <button type="button" class="mini" id="tLerCola" style="margin-top:6px">Ler coordenadas</button>
-      </details>
-      <div class="gpsinfo" id="tStatus" role="status"></div>
-      <div id="tRev" style="display:none"></div>
-    </div>
     <form class="card" id="f" autocomplete="off">
       <h2>Dados do voo</h2>
       <label style="margin-top:0">Formato da área do voo</label>
@@ -225,6 +216,18 @@
         <button class="btn sec" type="button" id="limpar">Limpar dados</button>
       </div>
     </form>
+    <div class="card" id="termoCard" style="margin-top:14px">
+      <h2>Ler Termo ou print</h2>
+      <button type="button" class="gps" id="tBtn" style="margin-top:0">📄 Ler Termo (PDF), print ou foto</button>
+      <input type="file" id="tArq" accept="application/pdf,.pdf,image/*" style="display:none">
+      <div class="hint"><b>Termo em PDF:</b> lê os campos 15 a 22. <b>Print ou foto:</b> procura as coordenadas na imagem (no computador, também dá para colar com <b>Ctrl+V</b>). Tudo é lido <b>neste aparelho</b>, não é enviado para nenhum site, e você confere antes de verificar. Precisa de internet para carregar o leitor.</div>
+      <details><summary>Ou colar várias coordenadas de uma vez</summary>
+        <textarea id="tCola" rows="4" style="margin-top:8px" placeholder="Cole aqui o texto com as coordenadas (Termo, e-mail, WhatsApp…)"></textarea>
+        <button type="button" class="mini" id="tLerCola" style="margin-top:6px">Ler coordenadas</button>
+      </details>
+      <div class="gpsinfo" id="tStatus" role="status"></div>
+      <div id="tRev" style="display:none"></div>
+    </div>
 
     <div class="card" style="margin-top:14px" id="filtroCard">
       <h2>Filtro das áreas (EAC)</h2>
@@ -303,9 +306,9 @@
   </section>
 </main>
 
-<script src="eac-rs.js?v=28"></script>
-<script src="frz.js?v=28"></script>
-<script src="termo.js?v=28"></script>
+<script src="eac-rs.js?v=29"></script>
+<script src="frz.js?v=29"></script>
+<script src="termo.js?v=29"></script>
 <script>
 const $ = id => document.getElementById(id);
 const COR = ['#b3261e','#e5483f','#f08c2a','#f2d03b','#8ccbe8'];
@@ -550,6 +553,7 @@ function verificar(){
   if(eac.some(e => /NOTAM|SUPLEMENTO|SUPLEMENT|coordena/i.test(e.a.rmk))) warns.push('Algumas áreas acima só ficam ativas por NOTAM, Suplemento AIP ou coordenação com o órgão ATS (veja a observação de cada uma). O SARPAS considera a situação do dia.');
   if(poli && poligonoCruza(poli)) warns.push('<b>As linhas do polígono se cruzam:</b> a área verificada não é a que você quis marcar. No mapa, em vermelho: ' + textoCruzamentos(poli) + '. Coloque os pontos na ordem do contorno.');
   if(poli && pontasFinas(poli).length) warns.push('<b>Pontos fora de sequência?</b> No mapa, em laranja: ' + textoPontas(poli) + '. Confira a ordem dos pontos. Se a área for assim mesmo, desconsidere este aviso.');
+  { const e = emendaAIP(EAC_FONTE, new Date()); if(e && e.estado === 'vencida') warns.push(`<b>Áreas P/R/D podem estar desatualizadas:</b> os dados são da emenda da AIP de ${dataUTC(e.vigente)} e o ciclo mudou em ${dataUTC(e.ultima)}. Confira no SARPAS.`); }
   if(c.assumido) warns.push('Hemisfério não informado: considerei Sul e Oeste. Confira a coordenada.');
   res.forEach(r => { if(r.ad.obs && r.dARP < 12000) warns.push(`${r.ad.id}: ${r.ad.obs}`); });
 
@@ -917,6 +921,24 @@ $('map').addEventListener('click', ev => {
 
 // Limpar dados: volta todos os campos ao início, apaga o resultado e o ponto do mapa
 $('eacFonte').textContent = 'fonte: ' + EAC_FONTE;
+// ===== Aviso de nova emenda da AIP (v29) – a conta das datas fica em frz.js (emendaAIP) =====
+const dataUTC = d => d.toLocaleDateString('pt-BR', { timeZone: 'UTC' });
+const LINK_EAIP = '<a href="https://aisweb.decea.mil.br/eaip/" target="_blank" rel="noopener">Ver emendas no AISWEB</a>';
+function avisoAIP(){
+  const e = emendaAIP(EAC_FONTE, new Date()), q = $('avisoAIP'); q.style.display = 'none'; if(!e || e.estado === 'ok') return;
+  const chave = 'avisoAIP-' + e.proxima.toISOString().slice(0, 10);
+  if(e.estado === 'breve'){
+    try { if(localStorage.getItem(chave)) return; } catch(x){}
+    q.innerHTML = `<b>Nova emenda da AIP em ${dataUTC(e.proxima)}</b> (${e.dias === 1 ? 'falta 1 dia' : 'faltam ' + e.dias + ' dias'}). As áreas proibidas, restritas e perigosas deste verificador precisarão ser conferidas. ${LINK_EAIP} <button type="button" class="mini" id="avisoOk">Entendi</button>`;
+    q.className = ''; $('avisoOk').onclick = () => { try { localStorage.setItem(chave, '1'); } catch(x){} q.style.display = 'none'; };
+  } else {
+    q.innerHTML = `<b>Atualização pendente:</b> as áreas proibidas, restritas e perigosas são da emenda de ${dataUTC(e.vigente)}. O ciclo da AIP mudou em <b>${dataUTC(e.ultima)}</b> e pode haver mudança. Até a atualização, confira essas áreas no SARPAS. ${LINK_EAIP}`;
+    q.className = 'vencida';
+  }
+  q.style.display = '';
+}
+avisoAIP();
+document.addEventListener('visibilitychange', () => { if(!document.hidden) avisoAIP(); }); // app que ficou aberto de um dia para o outro
 montarFiltro();
 $('limpar').addEventListener('click', () => {
   fecharTermo(); limparResumoTermo(); $('tCola').value = '';
@@ -991,19 +1013,26 @@ let mapaTermo = null, camadaTermo = null; // mapa pequeno dentro da conferência
 function fecharTermo(){ if(mapaTermo){ mapaTermo.remove(); mapaTermo = null; } if(previaTermo){ previaTermo = null; desenhar(); } $('tRev').style.display = 'none'; $('tRev').innerHTML = ''; $('tStatus').textContent = ''; }
 
 $('tBtn').addEventListener('click', () => $('tArq').click());
-$('tArq').addEventListener('change', async () => {
-  const arq = $('tArq').files[0]; $('tArq').value = ''; if(!arq) return;
+$('tArq').addEventListener('change', () => { const arq = $('tArq').files[0]; $('tArq').value = ''; if(arq) lerArquivo(arq); });
+// Print colado com Ctrl+V em qualquer lugar da página
+document.addEventListener('paste', ev => {
+  const arq = [...(ev.clipboardData ? ev.clipboardData.files : [])].find(x => /^image\//.test(x.type)); if(!arq || $('tBtn').disabled) return;
+  ev.preventDefault(); $('termoCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); lerArquivo(arq);
+});
+async function lerArquivo(arq){
+  const pdf = arq.type === 'application/pdf' || /\.pdf$/i.test(arq.name || ''), oque = pdf ? 'neste PDF' : 'nesta imagem';
   fecharTermo(); $('tBtn').disabled = true;
   try {
-    const r = await lerTermoPDF(arq, m => { $('tStatus').textContent = m; });
-    if(!r.coords.length){ $('tStatus').textContent = 'Não achei coordenadas neste PDF. ' + (r.escaneado ? 'Ele é escaneado e a imagem não ficou legível para o leitor. ' : '') + 'Digite ou cole as coordenadas.'; return; }
+    const r = await (pdf ? lerTermoPDF : lerImagem)(arq, m => { $('tStatus').textContent = m; });
+    if(!r.coords.length){ $('tStatus').textContent = 'Não achei coordenadas ' + oque + '. ' + (r.print ? 'Tente um print mais aproximado, com os números bem legíveis. ' : r.escaneado ? 'Ele é escaneado e a imagem não ficou legível para o leitor. ' : '') + 'Digite ou cole as coordenadas.'; return; }
     $('tStatus').textContent = ''; mostrarRevisao(r);
   } catch(e){
     console.error(e);
     $('tStatus').textContent = e && e.name === 'PasswordException' ? 'Este PDF tem senha: não dá para ler.' : e && e.name === 'InvalidPDFException' ? 'Este arquivo não é um PDF válido.'
-      : 'Não consegui ler o PDF. Confira a internet e tente de novo, ou cole as coordenadas.';
+      : e && e.name === 'ImagemInvalida' ? 'Não consegui abrir esta imagem. Tente um print (PNG) ou foto (JPG).'
+      : 'Não consegui ler ' + (pdf ? 'o PDF' : 'a imagem') + '. Confira a internet e tente de novo, ou cole as coordenadas.';
   } finally { $('tBtn').disabled = false; }
-});
+}
 $('tLerCola').addEventListener('click', () => {
   fecharTermo();
   const r = interpretarTermo({ campos: { coordenadas: $('tCola').value }, texto: '' });
@@ -1012,15 +1041,16 @@ $('tLerCola').addEventListener('click', () => {
 });
 
 function mostrarRevisao(r){
+  const solto = r.colado || (r.print && !r.ehTermo); // texto colado ou print: só tem coordenadas, sem os campos do Termo
   const c = r.campos, nomes = { verticais: 'Limites verticais', laterais: 'Limites laterais', objetivo: 'Objetivo', periodo: 'Período', frequencia: 'Frequência', horario: 'Horários', tipo: 'Tipo', obs: 'Observações' };
   const avisos = r.avisos.map(esc);
-  if(r.escaneado) avisos.unshift('<b>PDF escaneado:</b> os números foram reconhecidos pela imagem e podem ter erro. Compare <b>cada dígito</b> com a imagem abaixo.' + (r.coords.some(p => p.duvida) ? ' Os pontos em amarelo tiveram leituras diferentes.' : ''));
+  if(r.escaneado) avisos.unshift((r.print ? '<b>Lido de uma imagem:</b>' : '<b>PDF escaneado:</b>') + ' os números foram reconhecidos pela imagem e podem ter erro. Compare <b>cada dígito</b> com a imagem abaixo.' + (r.coords.some(p => p.duvida) ? ' Os pontos em amarelo tiveram leituras diferentes.' : ''));
   const linhas = Object.keys(nomes).filter(k => c[k]).map(k => `<tr><td>${nomes[k]}</td><td>${esc(k === 'tipo' ? (r.tipos.join(', ') || 'não identifiquei a marcação') : c[k])}</td></tr>`).join('');
   $('tRev').innerHTML = `
     <h2 style="margin:16px 0 6px">Confira antes de verificar</h2>
     ${linhas ? '<table class="tcampos"><tbody>' + linhas + '</tbody></table>' : ''}
     ${avisos.length ? '<ul class="warns">' + avisos.map(a => '<li>' + a + '</li>').join('') + '</ul>' : ''}
-    ${r.imagem ? '<div class="timg"><img alt="Campo das coordenadas no Termo escaneado" src="' + r.imagem + '"></div>' : ''}
+    ${r.imagem ? '<div class="timg' + (r.cabe ? ' cabe' : '') + '"><img alt="Trecho da imagem com as coordenadas" src="' + r.imagem + '"></div>' : ''}
     <label>Estas coordenadas são</label>
     <div class="formato" id="tFmt"><button type="button" data-f="circ">◯ Voos separados</button><button type="button" data-f="poli">⬠ Pontas de uma área</button></div>
     <div id="tMapa"></div>
@@ -1032,14 +1062,14 @@ function mostrarRevisao(r){
       <div id="tRaioBox"><label for="tRaio">Raio (m)</label><input id="tRaio" type="number" min="0" step="any"></div>
     </div>
     <label for="tPerfil">Tipo de operação</label><select id="tPerfil">${$('perfil').innerHTML}</select>
-    <div class="hint">${r.colado ? '' : 'Sugestão pelo objetivo do Termo. '}Confira se é o tipo certo.</div>
+    <div class="hint">${solto ? '' : 'Sugestão pelo objetivo do Termo. '}Confira se é o tipo certo.</div>
     <label for="tInicio">Início do voo <span style="font-weight:400;color:var(--muted)">(opcional)</span></label><input id="tInicio" type="datetime-local">
     <div class="err" id="tErr"></div>
     <div class="btns"><button type="button" class="btn" id="tOk" style="margin-top:6px">Conferi – verificar</button><button type="button" class="btn sec" id="tCancela" style="margin-top:6px">Cancelar</button></div>`;
   const arred = n => Math.round(n * 100) / 100;
   if(r.altura){ $('tAltUn').value = r.altura.pes ? 'ft' : 'm'; $('tAlt').value = arred(r.altura.pes ? r.altura.valor : r.altura.m); }
   if(r.raio) $('tRaio').value = arred(r.raio.m);
-  $('tPerfil').value = r.colado ? $('perfil').value : r.perfil;
+  $('tPerfil').value = solto ? $('perfil').value : r.perfil;
   if(r.inicio && new Date(r.inicio) > new Date()) $('tInicio').value = r.inicio; // data que já passou não é preenchida
   let fmt = r.formato;
   const novoPonto = (valor, orig, duvida) => {
@@ -1095,7 +1125,7 @@ function mostrarRevisao(r){
     if(mapaTermo){ camadaTermo.clearLayers(); desenharPrevia(camadaTermo); }
     enquadra(false);
   }
-  r.coords.forEach((p, k) => { novoPonto(p.lat.toFixed(6) + ', ' + p.lon.toFixed(6), 'No documento (' + (k + 1) + 'º): ' + (p.rotulo ? p.rotulo + ' ' : '') + p.trecho + (p.outra ? ' · segunda leitura: ' + p.outra.trecho : ''), p.duvida); });
+  r.coords.forEach((p, k) => { novoPonto(p.lat.toFixed(6) + ', ' + p.lon.toFixed(6), (r.print ? 'Na imagem (' : 'No documento (') + (k + 1) + 'º): ' + (p.rotulo ? p.rotulo + ' ' : '') + p.trecho + (p.outra ? ' · segunda leitura: ' + p.outra.trecho : ''), p.duvida); });
   document.querySelectorAll('#tFmt button').forEach(b => b.onclick = () => { fmt = b.dataset.f; atualiza(); });
   $('tRaio').oninput = atualiza;
   $('tMais').onclick = () => { novoPonto('', 'Ponto digitado por você', false); atualiza(); };

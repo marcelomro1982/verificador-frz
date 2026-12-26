@@ -135,3 +135,14 @@ console.log(`${okP}/5 testes de polígono OK`);
   // o mesmo centro sem raio continua fora (a FRZ só é tocada pela borda)
   assert.strictEqual(f.avaliar(-29.731401, -53.635608, 0, 250, 'padrao').find(x => x.ad.id === 'SBSM').status, 'fora');
   console.log('1/1 teste da borda do círculo OK'); }
+
+// ===== Aviso de nova emenda da AIP (v29) =====
+{ const F = 'AIP Brasil – Emenda AIRAC A 25/2026 (publicada 19 NOV 2026, efetiva 24 DEC 2026), ENR 5.1', em = d => f.emendaAIP(F, new Date(d));
+  assert.strictEqual(em('2026-12-25T12:00Z').proxima.toISOString().slice(0, 10), '2027-01-21');
+  assert.strictEqual(em('2027-01-13T23:00Z').estado, 'ok'); assert.strictEqual(em('2027-01-14T00:00Z').estado, 'breve'); assert.strictEqual(em('2027-01-14T00:00Z').dias, 7);
+  assert.strictEqual(em('2027-01-20T23:59Z').estado, 'breve'); assert.strictEqual(em('2027-01-21T00:00Z').estado, 'vencida');
+  assert.strictEqual(em('2027-02-20T00:00Z').ultima.toISOString().slice(0, 10), '2027-02-18');
+  assert.strictEqual(f.emendaAIP('sem data', new Date()), null);
+  // o arquivo eac-rs.js em uso precisa trazer a data, senão o aviso não funciona
+  assert.ok(f.emendaAIP(require('../eac-rs.js').EAC_FONTE, new Date()), 'EAC_FONTE sem "efetiva DD MMM AAAA"');
+  console.log('1/1 teste do aviso de emenda OK'); }

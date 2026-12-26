@@ -321,4 +321,18 @@ function avaliarEAC(lat, lon, raio, alturaFt, poligono) {
   return res.sort((x, y) => ordem[x.status] - ordem[y.status]);
 }
 
-if (typeof module !== 'undefined') module.exports = { AERODROMOS, HELIPONTOS, SITIOS, PERFIS, EAC: EAC_LISTA, avaliar, avaliarEAC, classificaXY, colunaDe, toXY, fromXY, dms, centroPoligono, areaPoligonoM2 };
+// ===== Validade dos dados da AIP (v29) =====
+// As emendas AIRAC entram em vigor a cada 28 dias (0000 UTC). A data da emenda usada está no texto EAC_FONTE.
+// Conferido na lista do eAIP (aisweb.decea.mil.br/eaip) em 25/12/2026: 01/10, 29/10, 26/11, 24/12/2026, 21/01 e 18/02/2027.
+// Retorna { vigente, proxima, ultima (datas), dias (até a próxima), estado: 'ok' | 'breve' (7 dias ou menos) | 'vencida' }
+const CICLO_AIRAC = 28 * 864e5;
+function emendaAIP(fonte, agora) {
+  const m = String(fonte).match(/efetiva\s+(\d{1,2})\s+([A-Z]{3})\s+(\d{4})/i); if (!m) return null;
+  const k = ['JAN', 'FEV|FEB', 'MAR', 'ABR|APR', 'MAI|MAY', 'JUN', 'JUL', 'AGO|AUG', 'SET|SEP', 'OUT|OCT', 'NOV', 'DEZ|DEC'].findIndex(x => x.split('|').includes(m[2].toUpperCase()));
+  if (k < 0) return null;
+  const v = Date.UTC(+m[3], k, +m[1]), t = +agora, falta = v + CICLO_AIRAC - t;
+  const ciclos = Math.max(0, Math.floor((t - v) / CICLO_AIRAC));
+  return { vigente: new Date(v), proxima: new Date(v + CICLO_AIRAC), ultima: new Date(v + ciclos * CICLO_AIRAC), dias: Math.ceil(falta / 864e5), estado: falta <= 0 ? 'vencida' : falta <= 7 * 864e5 ? 'breve' : 'ok' };
+}
+
+if (typeof module !== 'undefined') module.exports = { emendaAIP, AERODROMOS, HELIPONTOS, SITIOS, PERFIS, EAC: EAC_LISTA, avaliar, avaliarEAC, classificaXY, colunaDe, toXY, fromXY, dms, centroPoligono, areaPoligonoM2 };

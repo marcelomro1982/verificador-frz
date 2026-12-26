@@ -90,4 +90,13 @@ assert.strictEqual(t.interpretarTermo({ campos: { coordenadas: '-29.51 -53.255\n
   assert.deepStrictEqual(r.coords.map(c => c.rotulo), ['V1', 'V2']); assert.deepStrictEqual(r.problemas, []); assert.ok(perto(r.coords[0].lon, -53.255)); ok++; }
 assert.strictEqual(t.limpaOCR('-29.51000 -53.25500'), '-29.51000 -53.25500'); ok++; // dois números não se juntam
 assert.strictEqual(t.interpretarTermo({ campos: { laterais: '0,054 NM (100 m)', coordenadas: '-29.51 -53.255' }, texto: '' }).raio.m, 100); ok++;
+// ===== Print de tela (v29) =====
+{ const r = t.interpretarPrint(t.limpaGraus("12:45 Fulano (55) 99999-1234\nLocal: 29*30'36\"S 53º15'18\"W\nbateria 87% 25/12/2026")); // horas e telefones não atrapalham
+  assert.strictEqual(r.coords.length, 1); assert.ok(perto(r.coords[0].lat, -29.51) && perto(r.coords[0].lon, -53.255)); assert.deepStrictEqual(r.avisos, []); assert.strictEqual(r.formato, 'circ'); assert.strictEqual(r.altura, null); ok++; }
+{ const r = t.interpretarPrint('Latitude\n-29.510000\nLongitude\n-53.255000\n-29.5200'); // longitude que faltou é avisada
+  assert.strictEqual(r.coords.length, 1); assert.ok(r.avisos.some(a => /sem par/.test(a))); ok++; }
+{ const r = t.interpretarPrint(t.limpaGraus('2930368 0531518W')); assert.ok(perto(r.coords[0].lat, -29.51)); ok++; } // S lido como 8
+// latitude que não foi lida: a longitude NÃO pode se juntar com a latitude do ponto de baixo
+{ const r = t.interpretarPrint('V1 29xx36 0531518W\nV2 293112S 0531518W'); assert.strictEqual(r.coords.length, 1); assert.ok(perto(r.coords[0].lat, -29.52)); assert.ok(r.avisos.some(a => /sem par/.test(a))); ok++; }
+assert.strictEqual(t.acharCoordenadas('Longitude: -53.255\nLatitude: -29.51').coords.length, 1); ok++;
 console.log(`${ok}/${ok} testes do leitor do Termo OK`);
