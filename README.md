@@ -31,3 +31,6 @@ TRA, TSA e áreas temporárias (NOTAM/Suplemento AIP), Rotas Especiais de Helic�
 - Dados dos aeródromos: AISWEB/DECEA, consultados em 19/11/2026.
 
 Detalhes em `docs/`. Autor: Sgt Marcelo da Rocha – DTCEA-SM.
+
+## Licença
+Copyright (c) 2026 Marcelo da Rocha. Todos os direitos reservados. Uso pessoal permitido; cópia, alteração, redistribuição ou venda dependem de autorização escrita do autor. Veja os termos em [LICENSE.txt](LICENSE.txt).

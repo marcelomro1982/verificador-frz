@@ -1,0 +1,72 @@
+Verificador FRZ e Áreas Restritas - RS (Verificador FRZ - Drones RS)
+Copyright (c) 2026 Marcelo da Rocha. Todos os direitos reservados.
+
+Autor e titular: Marcelo da Rocha
+Contato: baxada1.marcelo@gmail.com
+
+TERMOS DE USO
+
+Este programa de computador, seu código-fonte, sua interface, sua estrutura
+de telas e sua documentação são obra intelectual de Marcelo da Rocha,
+protegida pela Lei nº 9.610/1998 (Direitos Autorais) e pela Lei nº 9.609/1998
+(Proteção da Propriedade Intelectual de Programa de Computador).
+
+1. PERMITIDO
+   Uso pessoal e individual do aplicativo, sem custo, para consulta prévia
+   sobre zonas de restrição de voo (FRZ), áreas proibidas, restritas e
+   perigosas, Termo de Coordenação e prazos, no planejamento dos próprios
+   voos de drone no Rio Grande do Sul.
+
+2. PROIBIDO SEM AUTORIZAÇÃO ESCRITA DO AUTOR
+   a) copiar, reproduzir ou hospedar o aplicativo, total ou parcialmente,
+      em outro endereço, repositório ou plataforma;
+   b) modificar, adaptar, traduzir, descompilar ou criar obra derivada;
+   c) redistribuir, publicar, sublicenciar, ceder ou disponibilizar a
+      terceiros, gratuitamente ou não;
+   d) vender, licenciar, alugar, anunciar ou explorar comercialmente o
+      aplicativo, ou qualquer produto ou serviço derivado dele;
+   e) remover, ocultar ou alterar os avisos de autoria e de direitos
+      autorais presentes no aplicativo, na documentação ou neste arquivo.
+   Divulgar o endereço oficial do aplicativo é livre:
+   https://marcelomro1982.github.io/verificador-frz/
+
+3. AUTORIZAÇÃO
+   Qualquer uso previsto no item 2 depende de autorização prévia, expressa
+   e por escrito do autor, obtida pelo contato indicado acima. A autorização
+   pode envolver contrapartida financeira, a critério exclusivo do autor.
+
+4. RESERVA DE DIREITOS
+   Nenhum direito é cedido ou licenciado além do uso pessoal descrito no
+   item 1. O silêncio ou a tolerância do autor quanto a qualquer uso
+   irregular não implica autorização, renúncia ou novação.
+
+5. MATERIAL DE TERCEIROS
+   Esta licença não abrange o que não pertence ao autor, em especial:
+   a) as normas e os dados aeronáuticos oficiais consultados (legislação,
+      ICA 100-40, AIP Brasil e AISWEB/DECEA);
+   b) os programas, as fontes e os mapas de terceiros usados pelo aplicativo
+      (Leaflet, PDF.js, Tesseract.js, IBM Plex, Esri e OpenStreetMap), que
+      seguem as próprias licenças e termos de uso.
+
+6. AUSÊNCIA DE GARANTIA
+   O aplicativo é fornecido "no estado em que se encontra", sem garantia de
+   qualquer natureza. O resultado é apenas uma orientação prévia: não é
+   autorização de voo, não substitui o SARPAS nem as publicações oficiais do
+   DECEA e da ANAC, pode conter erros ou dados desatualizados e não cobre
+   todas as restrições existentes. O autor não responde por solicitações
+   negadas, sanções, acidentes, perdas ou prejuízos decorrentes do uso. A
+   conferência dos dados, a obtenção da autorização e o cumprimento das
+   exigências regulamentares são responsabilidade exclusiva do usuário.
+
+7. DADOS
+   O aplicativo não possui servidor próprio nem cadastro de usuários.
+   a) As coordenadas digitadas, a localização do aparelho e os arquivos
+      abertos (Termo em PDF, print ou foto) são processados no próprio
+      aparelho e não são enviados ao autor.
+   b) Apenas preferências de uso (filtro de áreas, unidade de altura e avisos
+      já fechados) ficam no armazenamento local do navegador do usuário.
+   c) A página, os mapas, as fontes e os programas de leitura são baixados da
+      internet. Os serviços que os fornecem recebem dados técnicos de acesso,
+      como o endereço IP, e os de mapas recebem também a região exibida na
+      tela. O link "ver no Google Maps", se for aberto, envia a coordenada
+      ao Google.
