@@ -40,6 +40,22 @@ const m = s => t.medidas(s).map(x => Math.round(x.m * 100) / 100);
 assert.deepStrictEqual(m('20 m AGL'), [20]); assert.deepStrictEqual(m('100FT'), [30.48]); assert.deepStrictEqual(m('1.200 metros em ambos'), [1200]);
 assert.deepStrictEqual(m('0,054 NM (100 m)'), [100.01, 100]); assert.deepStrictEqual(m('1,5 km'), [1500]); assert.deepStrictEqual(m('raio 1700m com centro em 29°13\'31.87"S'), [1700]);
 assert.deepStrictEqual(m('área de 500 m²'), []); ok++;
+// v31: espaço como separador de milhar e unidade colada na referência de altura
+assert.deepStrictEqual(m('Raio de 1 200 m'), [1200]); assert.deepStrictEqual(m('1 000 m'), [1000]); assert.deepStrictEqual(m('1\u00a0200,5 m'), [1200.5]); assert.deepStrictEqual(m('12 000 ft'), [3657.6]);
+assert.deepStrictEqual(m('100 m 200 m'), [100, 200]); assert.deepStrictEqual(m('1200 300 m'), [300]); ok++;
+assert.deepStrictEqual(m('100 ft AGL a 300ftAGL'), [30.48, 91.44]); assert.deepStrictEqual(m('120mAGL'), [120]); assert.deepStrictEqual(m('120metrosAGL 90mAMSL'), [120, 90]); ok++;
+for (const [s, n] of [['300 AGL', 1], ['1. 200 m', 1], ['100 (cem) metros', 1], ['100 ft AGL a 300ftxyz', 1], ['Área 01: 1.200 metros em ambos os quadrantes', 0], ['0,054 NM (100 m)', 0], ['Polígono de 4 vértices', 0],
+  ['área de 500 m²', 0], ['raio 1700m com centro em 29°13\'31.87"S 53°15\'18"W', 0], ['V1 -29.510000 -53.255000', 0], ['SFC a 100 ft (30 m) AGL', 0]]) { assert.strictEqual(t.numerosSobrando(s).length, n, s); ok++; }
+{ const c = '-29.67, -53.69', le = (verticais, laterais) => t.interpretarTermo({ campos: { verticais, laterais, coordenadas: c }, texto: '' });
+  let r = le('100 ft AGL', 'Raio de 1 200 m'); assert.strictEqual(r.raio.m, 1200); assert.strictEqual(r.raio.txt, '1 200 m'); assert.ok(r.avisos.some(a => /1 200 m/.test(a)));
+  r = le('100 ft AGL a 300ftAGL', 'Raio de 200 m'); assert.strictEqual(Math.round(r.altura.valor), 300); assert.ok(r.avisos.some(a => /mais de uma altura/.test(a)));
+  r = le('100 ft AGL a 300 AGL', 'Raio de 200 m'); assert.ok(r.avisos.some(a => /"300"/.test(a)));
+  assert.deepStrictEqual(le('100 ft AGL', 'Raio de 200 m').avisos, []); ok++; }
+// v31: segundos depois de dois-pontos; outro separador é recusado, nunca ignorado
+um('29°30:36S 053°15:18W', LA, LO); um('29°30:36.0"S; 53°15:18.0"O', LA, LO); um('-29°30:36 -53°15:18', LA, LO);
+um('S 29°30\', W 53°15\'', -29.5, -53.25); um('29°30\'; 53°15\'', -29.5, -53.25); um('29°30\' -53°15\'', -29.5, -53.25);
+for (const ruim of ['29°30/36S 53°15/18W', '29°30;36S 53°15;18W', '29°30-36S 53°15-18W', '29°30"36S 53°15"18W', '29°30min36S 53°15min18W', '29°:30 53°:15', '29:30:36 S 53:15:18 W'])
+  { const r = t.acharCoordenadas(ruim); assert.strictEqual(r.coords.length, 0, ruim + JSON.stringify(r)); assert.ok(r.problemas.length, ruim); ok++; }
 // ===== Polígono escrito em ordem que cruza =====
 { const P = [[1, 0], [0, 0], [1, 5], [0, 5]];
   assert.ok(t.poligonoCruza(P)); const r = t.ordemPoligono(P); assert.ok(r.corrigido); assert.ok(!t.poligonoCruza(r.ordem.map(i => P[i])));

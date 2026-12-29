@@ -23,8 +23,8 @@ function acharCoordenadas(textoOriginal) {
   const N = '\\d{1,2}(?:[.,]\\d+)?';
   // cada formato: [expressão, função que devolve { graus, min, seg, h, sinal }]
   const formatos = [
-    // 29°30'36.5"S · 29° 30.600'S · S 29°30'36" · 29,5100°S
-    [new RegExp(`(?:\\b([NSEWLO])\\s*)?(-\\s?)?(\\d{1,3}(?:[.,]\\d+)?)\\s*°\\s*(?:(${N})(?![\\d.,]*\\s*°)\\s*'?\\s*(?:(${N})(?![\\d.,]*\\s*°)\\s*"?\\s*)?)?(${HEM})?`, 'g'),
+    // 29°30'36.5"S · 29°30:36S · 29° 30.600'S · S 29°30'36" · 29,5100°S
+    [new RegExp(`(?:\\b([NSEWLO])\\s*)?(-\\s?)?(\\d{1,3}(?:[.,]\\d+)?)\\s*°\\s*(?:(${N})(?![\\d.,]*\\s*°)\\s*[':]?\\s*(?:(${N})(?![\\d.,]*\\s*°)\\s*"?\\s*)?)?(${HEM})?`, 'g'),
       m => ({ g: numero(m[3]), m: m[4], s: m[5], h: m[1] || m[6], sinal: m[2], certo: true })],
     // 293036.5S · 0531518.00W (graus, minutos e segundos juntos)
     [new RegExp(`(?:\\b([NSEWLO])\\s*)?(\\d{6,7}(?:[.,]\\d+)?)\\s*(${HEM})?`, 'g'),
@@ -34,6 +34,8 @@ function acharCoordenadas(textoOriginal) {
     // -29.510000 · -29,5100 · 29.5100 S
     [new RegExp(`(?:\\b([NSEWLO])\\s*)?(-\\s?)?(\\d{2}[.,]\\d{2,})\\s*(${HEM})?`, 'g'), m => ({ g: numero(m[3]), h: m[1] || m[4], sinal: m[2], certo: !!(m[2] || m[1] || m[4]) })],
   ];
+  // "29°40/55": depois do sinal de grau sobrou um número que pode ser o minuto ou o segundo. Sem ele o ponto sairia do lugar: recusa a coordenada
+  const SOBRA = /^[ \t]*(?:[:;,.\/*"-]{1,2}|m(?:in)?\.?)[ \t]*\d{1,2}(?:[.,]\d{1,2})?(?![\d.,]*\d|[\d.,]*\s*°)/i;
   for (const [re, ler] of formatos) {
     resto = resto.replace(re, (...a) => {
       const pos = a[a.length - 2], tudo = a[0], ant = resto[pos - 1] || ' ', prox = resto[pos + tudo.length] || ' ';
@@ -42,6 +44,8 @@ function acharCoordenadas(textoOriginal) {
       const v = c.g + mi / 60 + se / 3600, fim = pos + tudo.replace(/\s+$/, '').length;
       const lat = TERMO_LAT(v), lon = TERMO_LON(v);
       const errado = mi >= 60 || se >= 60 || (lat && /[EWLO]/.test(c.h || '')) || (lon && /[NS]/.test(c.h || '')) || /[NEL]/.test(c.h || '');
+      const falta = tudo.includes('°') && !a[6] && c.s === undefined && (c.m !== undefined || Number.isInteger(c.g)) && resto.slice(pos + tudo.length).match(SOBRA);
+      if (falta) { problemas.push((tudo + falta[0]).trim()); return ' '.repeat(tudo.length); }
       if (!lat && !lon || errado) {
         if (!c.certo) return tudo;            // não parece coordenada: fica no texto
         problemas.push(tudo.trim());
@@ -62,7 +66,7 @@ function acharCoordenadas(textoOriginal) {
     ultimo = b.fim; i++;
   }
   // números grandes que sobraram podem ser uma coordenada que não foi entendida: avisa em vez de ignorar
-  for (const s of resto.match(/\d[\d.,]{4,}\d|\d+\s*°/g) || []) if (!/^\d{1,3}\.\d{3}$/.test(s)) problemas.push(s);
+  for (const s of resto.match(/\d[\d.,]{4,}\d|\d+\s*°|\b\d{2,3}:\d{1,2}:\d{1,2}(?:[.,]\d+)?/g) || []) if (!/^\d{1,3}\.\d{3}$/.test(s)) problemas.push(s);
   return { coords, problemas };
 }
 
@@ -73,17 +77,31 @@ function semRepetidas(coords) {
 }
 
 // ===== Medidas (altura e raio), sempre em metros =====
+// Unidade: pode vir colada na referência de altura ("300ftAGL", "120mAGL")
+const UNIDADE = '(km|nm|mn|metros?|mts?|m|pés|pes|ft|feet)(?:(?=agl|amsl|msl|asfc|sfc|gnd)|(?![a-zà-ú²³\\d]))';
+// "1 200 m" = mil e duzentos: marca o espaço de milhar com "_" para o número ser lido inteiro
+const juntaMilhar = t => limpaTexto(t).replace(new RegExp(`(^|[^\\d.,])([1-9]\\d{0,2}(?: +\\d{3})+)(?=(?:[.,]\\d+)?\\s*${UNIDADE})`, 'gi'), (_, a, n) => a + n.replace(/ +/g, '_'));
+const reMedida = () => new RegExp(`(\\d[\\d.,_]*)\\s*${UNIDADE}`, 'gi');
 function medidas(textoOriginal) {
-  const texto = limpaTexto(textoOriginal), out = [];
-  const re = /(\d[\d.,]*)\s*(km|nm|mn|metros?|mts?|m|pés|pes|ft|feet)(?![a-zà-ú²³\d])/gi; let m;
+  const texto = juntaMilhar(textoOriginal), out = [], re = reMedida(); let m;
   while ((m = re.exec(texto))) {
-    let n = m[1].replace(/[.,]+$/, '');
+    const junto = /\d_\d/.test(m[1]); let n = m[1].replace(/_/g, '').replace(/[.,]+$/, '');
     if (/^[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(n)) n = n.replace(/\./g, ''); // 1.200 = mil e duzentos
     const u = m[2].toLowerCase();
     const f = u === 'km' ? 1000 : (u === 'nm' || u === 'mn') ? 1852 : /^(p|f)/.test(u) ? 0.3048 : 1;
-    out.push({ m: numero(n) * f, valor: numero(n), pes: f === 0.3048, txt: m[0].trim() });
+    out.push({ m: numero(n) * f, valor: numero(n), pes: f === 0.3048, junto, txt: m[0].replace(/_/g, ' ').trim() });
   }
   return out;
+}
+// Números do campo que não viraram medida ("300 AGL", "1. 200 m" → "1"). Coordenadas, áreas em m² e numeração ("Área 01", "4 vértices") não contam.
+function numerosSobrando(textoOriginal) {
+  return juntaMilhar(textoOriginal).replace(reMedida(), ' ')
+    .replace(/wgs\s*-?\s*84/gi, ' ').replace(/\d[\d.,]*\s*(?:km|m)\s*[²2](?!\d)/gi, ' ')
+    .replace(/(?:^|[^a-zà-ú])(?:[áa]reas?|pontos?|setor(?:es)?|v[ée]rtices?|pol[ií]gonos?|c[ií]rculos?|v|p)\s*\d{1,2}(?![\d.,]*\d)/gi, ' ')
+    .replace(/\d{1,2}\s*(?:v[ée]rtices?|pontos?|lados?|quadrantes?|[áa]reas?)/gi, ' ')
+    .replace(/\d{1,3}(?:[.,]\d+)?\s*°(?:\s*\d{1,2}(?:[.,]\d+)?\s*'(?:\s*\d{1,2}(?:[.,]\d+)?\s*"?)?)?/g, ' ')
+    .replace(/-?\d{2}[.,]\d{4,}|\d{6,7}(?:[.,]\d+)?\s*[NSEWLO]/g, ' ')
+    .match(/\d(?:[\d.,]*\d)?/g) || [];
 }
 
 // ===== Polígono: quais linhas se cruzam na ordem em que os pontos foram escritos? =====
@@ -209,6 +227,13 @@ function limpaOCR(t) {
   return limpaTexto(t).replace(/[|\[\]{}_=~]/g, ' ').replace(/([.,]\d{3,}) (\d{3,})(?![\d.,°])/g, '$1$2').replace(/[ \t]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{2,}/g, '\n').trim();
 }
 
+// Avisa quando um número foi juntado ("1 200 m") ou não foi entendido: um dígito perdido pode dar um "não entra" falso
+function conferirMedidas(nome, texto, lidas, avisos) {
+  for (const x of lidas) if (x.junto) avisos.push(`No campo "${nome}", li "${x.txt}" como ${x.valor.toLocaleString('pt-BR')} ${x.pes ? 'ft' : x.txt.match(/[a-zà-ú]+$/i)[0]}. Confira com o Termo.`);
+  const s = numerosSobrando(texto || '');
+  if (s.length) avisos.push(`No campo "${nome}", há número que não entendi como medida: ${s.map(n => '"' + n + '"').join(', ')}. Confira o valor com o Termo.`);
+}
+
 // Interpreta os campos lidos. Nada aqui é definitivo: a página mostra tudo para o usuário conferir.
 function interpretarTermo({ campos, texto }) {
   const avisos = [];
@@ -223,8 +248,10 @@ function interpretarTermo({ campos, texto }) {
   let altura = null, raio = null;
   const v = medidas(campos.verticais || '');
   if (v.length) { altura = maior(v); if (varia(v)) avisos.push(`O Termo tem mais de uma altura. Usei a maior (${altura.txt}), por segurança.`); }
+  conferirMedidas('Limites Verticais', campos.verticais, v, avisos);
   if (/amsl|\bfl\s*\d/i.test(campos.verticais || '')) avisos.push('A altura do Termo está em relação ao nível do mar (AMSL/FL). O verificador usa altura acima do solo (AGL): corrija antes de verificar.');
   const lat = campos.laterais || '', q = medidas(lat);
+  conferirMedidas('Limites Laterais', lat, q, avisos);
   const marcas = campos.coordenadas || '';
   const dizPoligono = /pol[ií]gono|v[eé]rtice/i.test(lat + marcas) || /(^|\n)\s*[VvPp]\s*0?1\b/.test(marcas);
   const dizCirculo = /raio|c[ií]rculo|circular|quadrante/i.test(lat) || /raio|c[ií]rculo/i.test(marcas) || /(^|\n)\s*[ÁáAa]rea\s*0?1\b/.test(marcas);
@@ -427,4 +454,4 @@ async function lerImagem(arquivo, progresso) {
   } finally { await ocr.terminate(); }
 }
 
-if (typeof module !== 'undefined') module.exports = { limpaTexto, acharCoordenadas, semRepetidas, medidas, cruzamentos, poligonoCruza, ordemPoligono, sugestaoOrdem, pontasFinas, extrairCampos, interpretarTermo, interpretarPrint, limpaGraus, limpaOCR };
+if (typeof module !== 'undefined') module.exports = { limpaTexto, acharCoordenadas, semRepetidas, medidas, numerosSobrando, cruzamentos, poligonoCruza, ordemPoligono, sugestaoOrdem, pontasFinas, extrairCampos, interpretarTermo, interpretarPrint, limpaGraus, limpaOCR };

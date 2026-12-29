@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## v31 – 28/12/2026
+Correções no leitor do Termo (podiam dar um "não entra" errado):
+- **Raio ou altura com espaço no milhar:** "1 200 m" era lido como 200 m, e "1 000 m" como zero. Agora são lidos inteiros, com aviso para conferir.
+- **Altura colada na sigla:** "300ftAGL" e "120mAGL" eram ignorados. Agora são lidos.
+- **Segundos da coordenada:** em "29°30:36S" os segundos eram descartados. Agora são lidos; com outro separador (barra, ponto e vírgula, traço…) a coordenada é recusada com aviso.
+- **Novo aviso** quando sobra, nos campos de altura ou limite lateral, um número que a página não entendeu.
+- O cálculo das FRZ não mudou.
+
 ## v30 – 25/12/2026
 Conferência das regras da página com o texto da ICA 100-40/2026 (tabelas das Figs. 2 e 4 e Arts. 25, 28, 29, 32, 56 e 57: certos). Ajustes:
 - **Correção – prazo da Aérea Especial:** voo que começa a mais de 4 dias do pedido agora aparece como "não aceito" (Art. 56, IV). Antes dizia "Prazo OK".
