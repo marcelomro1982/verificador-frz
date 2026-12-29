@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## v34 – 28/12/2026
+- **SJRG (Rio Grande) acima de 400 ft:** a mais de 8 km (e até 20 km) agora aparece como "confirmar no SARPAS", igual aos outros aeródromos. Antes aparecia como "Longe".
+- **Coordenada em graus no resultado:** não mostra mais 60 segundos (29°38'60"S agora é 29°39'00"S). Era só na exibição.
+
 ## v33 – 28/12/2026
 - **Trocar a altura entre metros e pés não muda mais o resultado:** antes o número era arredondado na troca (121,93 m virava 400 ft, e o prazo caía de 8 dias para 30 minutos). Agora vira 400,033 ft, e ao voltar para metros o valor é o mesmo. As explicações mostram a altura sem arredondar.
 - **Termo com duas medidas quase iguais na mesma unidade** (ex.: "raio de 100 m a 102 m"): usa sempre a maior e avisa. A folga de 3% ficou só para a mesma medida escrita em duas unidades, como "0,054 NM (100 m)".

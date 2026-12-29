@@ -119,6 +119,12 @@ function ftParaMetros(ft) {
   return ft * 0.3048;
 }
 
+// Graus decimais → 29°39'00"S. Arredonda o total de segundos antes de separar, para nunca mostrar 60 segundos (v34)
+function dmsTxt(v, pos, neg) {
+  const h = v < 0 ? neg : pos, t = Math.round(Math.abs(v) * 3600), dois = n => String(n).padStart(2, '0');
+  return `${dois(Math.floor(t / 3600))}°${dois(Math.floor(t / 60) % 60)}'${dois(t % 60)}"${h}`;
+}
+
 function toXY(lat0, lon0, lat, lon) {
   const k = Math.PI / 180;
   return [ (lon - lon0) * k * R_EARTH * Math.cos(lat0 * k), (lat - lat0) * k * R_EARTH ];
@@ -236,7 +242,9 @@ function avaliar(lat, lon, raio, alturaFt, perfilId, poligono) {
     if (dARP > (ad.tipo === 'HP' ? 8000 : 20000) + raio) continue;
     if (ad.incompleto) { // sem cabeceiras: vale a menor distância entre a ÁREA de voo e o aeródromo, não a do centro (v32)
       const dArea = ehPoli ? distanciaPoligono(ad.lat0, ad.lon0, poligono) : Math.max(0, dARP - raio);
-      res.push({ ad, dARP, dArea, incompleto: true, status: dArea < 8000 ? 'indef' : 'fora' }); continue;
+      // longe das zonas, mas acima de 400 ft: último anel, sem limite externo definido – "confirmar", igual aos outros aeródromos (v34)
+      const extremo = dArea >= 8000;
+      res.push({ ad, dARP, dArea, incompleto: true, extremo, status: !extremo || alturaFt > 400 ? 'indef' : 'fora' }); continue;
     }
     const col = colunaDe(ad, perfilId);
     // círculo e polígono: contorno a cada ≤ 5 m + grade no interior (v23; até a v22 o círculo usava só 2 anéis de 24 pontos)
@@ -354,4 +362,4 @@ function emendaAIP(fonte, agora) {
   return { vigente: new Date(v), proxima: new Date(v + CICLO_AIRAC), ultima: new Date(v + ciclos * CICLO_AIRAC), dias: Math.ceil(falta / 864e5), estado: falta <= 0 ? 'vencida' : falta <= 7 * 864e5 ? 'breve' : 'ok' };
 }
 
-if (typeof module !== 'undefined') module.exports = { emendaAIP, metrosParaFt, ftParaMetros, AERODROMOS, HELIPONTOS, SITIOS, PERFIS, EAC: EAC_LISTA, avaliar, avaliarEAC, classificaXY, colunaDe, toXY, fromXY, dms, centroPoligono, areaPoligonoM2 };
+if (typeof module !== 'undefined') module.exports = { emendaAIP, dmsTxt, metrosParaFt, ftParaMetros, AERODROMOS, HELIPONTOS, SITIOS, PERFIS, EAC: EAC_LISTA, avaliar, avaliarEAC, classificaXY, colunaDe, toXY, fromXY, dms, centroPoligono, areaPoligonoM2 };

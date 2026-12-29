@@ -23,7 +23,12 @@ function ponto(s, l) {
   assert.strictEqual(st([0, 0], 0, ret(-1000, -20000, 1000, 1000)), 'indef');   // aeródromo dentro da área
   assert.strictEqual(st([0, 0], 0, ret(-9000, -12000, 9000, -7000)), 'indef');  // só o lado chega perto; pontas e centro longe
   assert.strictEqual(st([0, 0], 0, ret(-1000, -12000, 1000, -8500)), 'fora');
+  const alto = (d, ft) => (f.avaliar(...em(0, -d), 0, ft, 'padrao').find(r => r.ad.id === 'SJRG') || { status: 'longe' }).status; // último anel (v34)
+  assert.strictEqual(alto(10000, 400), 'fora'); assert.strictEqual(alto(10000, 401), 'indef'); assert.strictEqual(alto(5000, 100), 'indef'); assert.strictEqual(alto(21000, 500), 'longe');
   console.log('1/1 teste da área de voo no SJRG OK'); }
+{ assert.strictEqual(f.dmsTxt(-29.65, 'N', 'S'), '29°39\'00"S'); assert.strictEqual(f.dmsTxt(-29.99999, 'N', 'S'), '30°00\'00"S'); assert.strictEqual(f.dmsTxt(-53.69, 'E', 'W'), '53°41\'24"W');
+  for (let i = 0; i < 20000; i++) assert.ok(!/60['"]/.test(f.dmsTxt(-27 - i * 0.00037, 'N', 'S')));
+  console.log('1/1 teste da coordenada em graus OK'); }
 
 // Troca de unidade da altura (v33): ida e volta não muda os pés usados no cálculo
 { assert.strictEqual(f.metrosParaFt(121.93), 400.033); assert.strictEqual(f.ftParaMetros(400.033), 121.93); assert.strictEqual(f.metrosParaFt(121.92), 400);

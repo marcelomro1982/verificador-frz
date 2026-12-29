@@ -144,7 +144,7 @@
 <header>
   <h1>Verificador FRZ e Áreas Restritas – RS</h1>
   <span class="sub">Consulta rápida: o voo do drone entra em Zona de Restrição de Voo? Precisa de Termo de Coordenação?</span>
-  <span class="ver">v33 · 28/12/2026</span>
+  <span class="ver">v34 · 28/12/2026</span>
 </header>
 <div id="avisoAIP" role="status" style="display:none"></div>
 
@@ -307,9 +307,9 @@
   </section>
 </main>
 
-<script src="eac-rs.js?v=33"></script>
-<script src="frz.js?v=33"></script>
-<script src="termo.js?v=33"></script>
+<script src="eac-rs.js?v=34"></script>
+<script src="frz.js?v=34"></script>
+<script src="termo.js?v=34"></script>
 <script>
 const $ = id => document.getElementById(id);
 const COR = ['#b3261e','#e5483f','#f08c2a','#f2d03b','#8ccbe8'];
@@ -370,12 +370,6 @@ function parseCoord(txt){
   if(['E','W','O','L'].includes(g0.h)) { lon = val(g0); lat = val(g1); } else { lat = val(g0); lon = val(g1); }
   if(!g0.h && !g1.h){ lat = -Math.abs(lat); lon = -Math.abs(lon); assumido = true; }
   return { lat, lon, assumido };
-}
-
-function dmsTxt(v, pos, neg){
-  const h = v < 0 ? neg : pos; v = Math.abs(v);
-  const d = Math.floor(v), mF = (v-d)*60, m = Math.floor(mF), s = Math.round((mF-m)*60);
-  return `${String(d).padStart(2,'0')}°${String(m).padStart(2,'0')}'${String(s).padStart(2,'0')}"${h}`;
 }
 
 function explicar(r, alt){
@@ -533,7 +527,7 @@ function verificar(){
   } else if(indef.length || eI.length){
     cls='indef'; big='INDEFINIDO – confirmar no SARPAS';
     txt = '';
-    if(indef.length) txt += `Não foi possível concluir para: ${indef.map(r=>`<b>${r.ad.id}</b>`).join(', ')}. ${indef.some(r=>r.incompleto)?'Faltam dados das cabeceiras desse aeródromo. ':''}${indef.some(r=>!r.incompleto)?'O voo passa de 400 ft no último anel da FRZ (setor E/J), onde a FRZ começa em 400 ft e a norma não define o limite externo. Até 400 ft esse anel não é atingido. ':''}`;
+    if(indef.length) txt += `Não foi possível concluir para: ${indef.map(r=>`<b>${r.ad.id}</b>`).join(', ')}. ${indef.some(r=>r.incompleto && !r.extremo)?'Faltam dados das cabeceiras desse aeródromo. ':''}${indef.some(r=>!r.incompleto || r.extremo)?'O voo passa de 400 ft no último anel da FRZ (setor E/J), onde a FRZ começa em 400 ft e a norma não define o limite externo. Até 400 ft esse anel não é atingido. ':''}`;
     if(eI.length) txt += `O voo está embaixo de ${eI.map(e=>nomeE(e)+' (começa em '+e.a.inf.txt+')').join(', ')}. Esse limite é medido a partir do nível do mar (AMSL): se o voo alcança ou não depende da altitude do terreno no local – confira a elevação do terreno e o SARPAS.`;
   } else {
     cls='fora'; big='NÃO ENTRA EM FRZ nem em área restrita/proibida';
@@ -571,7 +565,7 @@ function verificar(){
   res.forEach(r => { if(r.ad.obs && (r.dArea ?? r.dARP) < 12000) warns.push(`${r.ad.id}: ${r.ad.obs}`); });
 
   const linhas = res.map(r => {
-    if(r.incompleto) return `<tr><td><b>${r.ad.id}</b><br><span class="hint">${r.ad.cidade}</span></td><td class="num">${fmtN(r.dARP)} m</td><td colspan="2">Dados incompletos (sem cabeceiras)</td><td><span class="tag indef">${r.status==='indef'?'Indefinido':'Longe'}</span></td></tr>`;
+    if(r.incompleto) return `<tr><td><b>${r.ad.id}</b><br><span class="hint">${r.ad.cidade}</span></td><td class="num">${fmtN(r.dARP)} m</td><td colspan="2">Dados incompletos (sem cabeceiras)</td><td><span class="tag indef">${r.status!=='indef'?'Longe':r.extremo?'Confirmar':'Indefinido'}</span></td></tr>`;
     const tag = {dentro:'Entra',fora:'Não entra',indef:'Confirmar'}[r.status];
     return `<tr><td><b>${r.ad.id}</b><br><span class="hint">${r.ad.tipo==='HP'?'Heliponto '+r.ad.regra+' · ':''}${r.ad.cidade}</span></td><td class="num">${fmtN(r.dARP)} m</td><td>${r.pior.zona} · setor ${r.pior.setor}<br><span class="hint">FRZ ${r.pior.piso===0?'desde o solo':'a partir de '+r.pior.piso+' ft'}</span></td><td style="font-size:13px">${explicar(r, alt)}</td><td><span class="tag ${r.status}">${tag}</span></td></tr>`;
   }).join('');
