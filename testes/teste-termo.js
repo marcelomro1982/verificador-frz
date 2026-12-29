@@ -51,6 +51,11 @@ for (const [s, n] of [['300 AGL', 1], ['1. 200 m', 1], ['100 (cem) metros', 1], 
   r = le('100 ft AGL a 300ftAGL', 'Raio de 200 m'); assert.strictEqual(Math.round(r.altura.valor), 300); assert.ok(r.avisos.some(a => /mais de uma altura/.test(a)));
   r = le('100 ft AGL a 300 AGL', 'Raio de 200 m'); assert.ok(r.avisos.some(a => /"300"/.test(a)));
   assert.deepStrictEqual(le('100 ft AGL', 'Raio de 200 m').avisos, []); ok++; }
+// v33: a folga de 3% só vale entre unidades diferentes
+{ const le = (verticais, laterais) => t.interpretarTermo({ campos: { verticais, laterais, coordenadas: '-29.51 -53.255' }, texto: '' });
+  for (const [s, m, avisa] of [['Raio de 100 m a 102 m', 102, true], ['Raio de 102 m a 100 m', 102, true], ['Raio de 100 m; raio de 100 m', 100, false], ['Raio 0,054 NM (100 m)', 100, false], ['Raio 0,054 NM (100 m) e 0,055 NM (102 m)', 102, true], ['Raio de 1,2 km (1.200 m)', 1200, false]]) {
+    const r = le('100 ft (30 m) AGL', s); assert.strictEqual(r.raio.m, m, s); assert.strictEqual(r.avisos.some(a => /mais de um limite lateral/.test(a)), avisa, s); assert.ok(!r.avisos.some(a => /mais de uma altura/.test(a))); }
+  const r = le('100 ft a 102 ft', 'Raio de 50 m'); assert.strictEqual(r.altura.valor, 102); assert.ok(r.avisos.some(a => /mais de uma altura/.test(a))); ok++; }
 // v31: segundos depois de dois-pontos; outro separador é recusado, nunca ignorado
 um('29°30:36S 053°15:18W', LA, LO); um('29°30:36.0"S; 53°15:18.0"O', LA, LO); um('-29°30:36 -53°15:18', LA, LO);
 um('S 29°30\', W 53°15\'', -29.5, -53.25); um('29°30\'; 53°15\'', -29.5, -53.25); um('29°30\' -53°15\'', -29.5, -53.25);

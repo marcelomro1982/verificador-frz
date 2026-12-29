@@ -144,7 +144,7 @@
 <header>
   <h1>Verificador FRZ e Áreas Restritas – RS</h1>
   <span class="sub">Consulta rápida: o voo do drone entra em Zona de Restrição de Voo? Precisa de Termo de Coordenação?</span>
-  <span class="ver">v32 · 28/12/2026</span>
+  <span class="ver">v33 · 28/12/2026</span>
 </header>
 <div id="avisoAIP" role="status" style="display:none"></div>
 
@@ -307,9 +307,9 @@
   </section>
 </main>
 
-<script src="eac-rs.js?v=32"></script>
-<script src="frz.js?v=32"></script>
-<script src="termo.js?v=32"></script>
+<script src="eac-rs.js?v=33"></script>
+<script src="frz.js?v=33"></script>
+<script src="termo.js?v=33"></script>
 <script>
 const $ = id => document.getElementById(id);
 const COR = ['#b3261e','#e5483f','#f08c2a','#f2d03b','#8ccbe8'];
@@ -322,8 +322,8 @@ function ftToM(ft){ return ft*0.3048; }
 // Unidade da altura: o cálculo é sempre feito em pés (as tabelas da ICA 100-40 estão em ft); 1 ft = 0,3048 m.
 function fmt1(n){ return (Math.round(n*10)/10).toLocaleString('pt-BR'); }
 function unidadeAlt(){ return $('altUn').value; }
-function altEmFt(){ const v = Math.max(0, parseFloat($('alt').value) || 0); return unidadeAlt() === 'm' ? Math.round(v/0.3048*1000)/1000 : v; }
-function altTxt(ft){ return unidadeAlt() === 'm' ? fmt1(ftToM(ft)) + ' m (' + fmt1(ft) + ' ft)' : fmt1(ft) + ' ft'; }
+function altEmFt(){ const v = Math.max(0, parseFloat($('alt').value) || 0); return unidadeAlt() === 'm' ? metrosParaFt(v) : Math.round(v*1000)/1000; }
+function altTxt(ft){ const t = n => n.toLocaleString('pt-BR', { maximumFractionDigits: 4 }); return unidadeAlt() === 'm' ? t(ftParaMetros(ft)) + ' m (' + t(ft) + ' ft)' : t(ft) + ' ft'; }
 function dicaAlt(){ const v = parseFloat($('alt').value) || 0;
   $('altm').textContent = unidadeAlt() === 'm' ? '≈ ' + fmt1(v/0.3048) + ' ft acima do solo' : '≈ ' + fmtN(ftToM(v)) + ' m acima do solo'; }
 
@@ -584,7 +584,7 @@ function verificar(){
     <div class="verdict ${cls}"><div class="big">${big}</div><div class="txt">${txt}</div></div>
     <div class="prazo ${pz.cls}"><b>${pz.titulo}</b><br>${pz.txt}</div>
     ${warns.length ? '<ul class="warns">'+warns.map(w=>'<li>'+w+'</li>').join('')+'</ul>' : ''}
-    <div style="font-size:13px;margin-bottom:8px">${poli ? `Polígono de <b>${poli.length} pontos</b>, área ${areaKm2.toLocaleString('pt-BR',{maximumFractionDigits:2})+' km² ('+fmtN(areaKm2*1e6)+' m²)'} · centro: ` : 'Ponto: '}<span class="mono">${c.lat.toFixed(5)}, ${c.lon.toFixed(5)}</span> · <span class="mono">${dmsTxt(c.lat,'N','S')} ${dmsTxt(c.lon,'E','W')}</span> · ${unidadeAlt()==='m' ? altTxt(alt) : alt+' ft ('+fmtN(ftToM(alt))+' m)'}${poli ? '' : ' · raio ' + fmtN(raio) + ' m'} · ${PERFIS[perfilId].nome} · <a class="gm" href="${gm}" target="_blank" rel="noopener">ver no Google Maps</a></div>
+    <div style="font-size:13px;margin-bottom:8px">${poli ? `Polígono de <b>${poli.length} pontos</b>, área ${areaKm2.toLocaleString('pt-BR',{maximumFractionDigits:2})+' km² ('+fmtN(areaKm2*1e6)+' m²)'} · centro: ` : 'Ponto: '}<span class="mono">${c.lat.toFixed(5)}, ${c.lon.toFixed(5)}</span> · <span class="mono">${dmsTxt(c.lat,'N','S')} ${dmsTxt(c.lon,'E','W')}</span> · ${unidadeAlt()==='m' ? altTxt(alt) : altTxt(alt)+' ('+fmtN(ftToM(alt))+' m)'}${poli ? '' : ' · raio ' + fmtN(raio) + ' m'} · ${PERFIS[perfilId].nome} · <a class="gm" href="${gm}" target="_blank" rel="noopener">ver no Google Maps</a></div>
     ${res.length ? `<table><thead><tr><th>Local</th><th>${poli ? 'Distância (centro)' : 'Distância'}</th><th>Zona</th><th>Explicação</th><th></th></tr></thead><tbody>${linhas}</tbody></table>` : ''}
     ${eac.length ? `<h2 style="margin:16px 0 6px">Áreas proibidas, restritas e perigosas (AIP ENR 5.1)</h2><table><thead><tr><th>Área</th><th>Distância</th><th>Limites</th><th>Explicação</th><th></th></tr></thead><tbody>${linhasE}</tbody></table>` : ''}
     <div class="hint" style="margin-top:10px">Orientação prévia. A confirmação oficial é feita no SARPAS ao cadastrar o voo.</div>`;
@@ -1212,7 +1212,7 @@ try { if(localStorage.getItem('unidadeAlt') === 'm'){ $('altUn').value = 'm'; $(
 dicaAlt();
 $('altUn').addEventListener('change', () => {
   const v = parseFloat($('alt').value);
-  if(isFinite(v)) $('alt').value = unidadeAlt() === 'm' ? Math.round(ftToM(v)*10)/10 : Math.round(v/0.3048*10)/10;
+  if(isFinite(v)) $('alt').value = unidadeAlt() === 'm' ? ftParaMetros(v) : metrosParaFt(v); // sem perder precisão: o voo continua o mesmo
   dicaAlt();
   try { localStorage.setItem('unidadeAlt', unidadeAlt()); } catch(e){}
   if(estado.lat !== null) verificar();

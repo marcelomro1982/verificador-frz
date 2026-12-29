@@ -89,7 +89,7 @@ function medidas(textoOriginal) {
     if (/^[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(n)) n = n.replace(/\./g, ''); // 1.200 = mil e duzentos
     const u = m[2].toLowerCase();
     const f = u === 'km' ? 1000 : (u === 'nm' || u === 'mn') ? 1852 : /^(p|f)/.test(u) ? 0.3048 : 1;
-    out.push({ m: numero(n) * f, valor: numero(n), pes: f === 0.3048, junto, txt: m[0].replace(/_/g, ' ').trim() });
+    out.push({ m: numero(n) * f, valor: numero(n), un: f, pes: f === 0.3048, junto, txt: m[0].replace(/_/g, ' ').trim() });
   }
   return out;
 }
@@ -244,7 +244,8 @@ function interpretarTermo({ campos, texto }) {
   if (!usouTudo && r.problemas.length) avisos.push('Não entendi este trecho do campo das coordenadas: ' + r.problemas.map(p => '"' + p + '"').join(', ') + '. Confira se falta algum ponto.');
   if (coords.some(c => c.assumido)) avisos.push('Há coordenada sem S/O nem sinal de menos: considerei Sul e Oeste.');
   const maior = l => l.reduce((a, b) => b.m > a.m ? b : a);
-  const varia = l => l.length > 1 && Math.max(...l.map(x => x.m)) > 1.03 * Math.min(...l.map(x => x.m)); // "100 ft (30 m)" é a mesma medida
+  // "100 ft (30 m)" é a mesma medida: a folga de 3% só vale entre unidades diferentes. Na mesma unidade, números diferentes são medidas diferentes (v33)
+  const varia = l => l.some((a, i) => l.slice(i + 1).some(b => a.un === b.un ? a.valor !== b.valor : Math.max(a.m, b.m) > 1.03 * Math.min(a.m, b.m)));
   let altura = null, raio = null;
   const v = medidas(campos.verticais || '');
   if (v.length) { altura = maior(v); if (varia(v)) avisos.push(`O Termo tem mais de uma altura. Usei a maior (${altura.txt}), por segurança.`); }

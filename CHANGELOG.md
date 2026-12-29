@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## v33 – 28/12/2026
+- **Trocar a altura entre metros e pés não muda mais o resultado:** antes o número era arredondado na troca (121,93 m virava 400 ft, e o prazo caía de 8 dias para 30 minutos). Agora vira 400,033 ft, e ao voltar para metros o valor é o mesmo. As explicações mostram a altura sem arredondar.
+- **Termo com duas medidas quase iguais na mesma unidade** (ex.: "raio de 100 m a 102 m"): usa sempre a maior e avisa. A folga de 3% ficou só para a mesma medida escrita em duas unidades, como "0,054 NM (100 m)".
+- O cálculo das FRZ não mudou.
+
 ## v32 – 28/12/2026
 - **SJRG (Rio Grande) – a área inteira do voo é considerada:** antes só o centro contava, e um círculo ou polígono grande que chegava ao aeródromo podia dar "não entra". Agora, se qualquer parte da área fica a menos de 8 km do aeródromo, o resultado é "indefinido – confirmar no SARPAS".
 - **Altura vazia ou zero não é mais aceita:** a página pede a altura antes de mostrar o resultado (antes calculava como 0 ft). O campo continua abrindo zerado. O raio vazio também é avisado; raio 0 continua valendo (só o ponto).

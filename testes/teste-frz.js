@@ -25,6 +25,13 @@ function ponto(s, l) {
   assert.strictEqual(st([0, 0], 0, ret(-1000, -12000, 1000, -8500)), 'fora');
   console.log('1/1 teste da área de voo no SJRG OK'); }
 
+// Troca de unidade da altura (v33): ida e volta não muda os pés usados no cálculo
+{ assert.strictEqual(f.metrosParaFt(121.93), 400.033); assert.strictEqual(f.ftParaMetros(400.033), 121.93); assert.strictEqual(f.metrosParaFt(121.92), 400);
+  assert.strictEqual(f.ftParaMetros(400), 121.92); assert.strictEqual(f.ftParaMetros(0), 0);
+  for (let i = 0; i <= 500000; i += 7) { const ft = i / 1000; assert.strictEqual(f.metrosParaFt(f.ftParaMetros(ft)), ft); }
+  for (let i = 0; i <= 15000; i++) { const m = i / 100; assert.strictEqual(f.ftParaMetros(f.metrosParaFt(m)), m); }
+  console.log('1/1 teste da troca de unidade OK'); }
+
 const casos = [
   // [s, l, altura ft, zona, setor, status esperado]
   [2000, 0,   10, 'ZAD', 'F', 'dentro'],

@@ -110,6 +110,15 @@ const HELIPONTOS = [
   hp('SJCT', "3 Tentos CETEC", "Santa Bárbara do Sul", 'VFR', '28 23 13 053 15 24'),
 ];
 
+// Altura: metros ↔ pés (1 ft = 0,3048 m), sempre com 3 casas em pés. Em metros usa o menor número de casas que volta
+// exatamente para os mesmos pés: trocar a unidade na página não pode mudar o resultado (v33).
+const metrosParaFt = m => Math.round(m / 0.3048 * 1000) / 1000;
+function ftParaMetros(ft) {
+  const alvo = Math.round(ft * 1000) / 1000;
+  for (let casas = 0; casas < 5; casas++) { const m = +(ft * 0.3048).toFixed(casas); if (metrosParaFt(m) === alvo) return m; }
+  return ft * 0.3048;
+}
+
 function toXY(lat0, lon0, lat, lon) {
   const k = Math.PI / 180;
   return [ (lon - lon0) * k * R_EARTH * Math.cos(lat0 * k), (lat - lat0) * k * R_EARTH ];
@@ -345,4 +354,4 @@ function emendaAIP(fonte, agora) {
   return { vigente: new Date(v), proxima: new Date(v + CICLO_AIRAC), ultima: new Date(v + ciclos * CICLO_AIRAC), dias: Math.ceil(falta / 864e5), estado: falta <= 0 ? 'vencida' : falta <= 7 * 864e5 ? 'breve' : 'ok' };
 }
 
-if (typeof module !== 'undefined') module.exports = { emendaAIP, AERODROMOS, HELIPONTOS, SITIOS, PERFIS, EAC: EAC_LISTA, avaliar, avaliarEAC, classificaXY, colunaDe, toXY, fromXY, dms, centroPoligono, areaPoligonoM2 };
+if (typeof module !== 'undefined') module.exports = { emendaAIP, metrosParaFt, ftParaMetros, AERODROMOS, HELIPONTOS, SITIOS, PERFIS, EAC: EAC_LISTA, avaliar, avaliarEAC, classificaXY, colunaDe, toXY, fromXY, dms, centroPoligono, areaPoligonoM2 };
