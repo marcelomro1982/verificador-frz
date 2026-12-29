@@ -208,6 +208,13 @@ function amostrasCirculo(cx, cy, raio) {
   return pts;
 }
 
+// Menor distância (m) do ponto (lat0, lon0) até o polígono: 0 = o ponto está dentro dele
+function distanciaPoligono(lat0, lon0, poly) {
+  const P = poly.map(p => toXY(lat0, lon0, p[0], p[1]));
+  if (dentroPoligono(0, 0, P)) return 0;
+  return Math.min(...P.map((A, i) => { const B = P[(i + 1) % P.length]; return distSeg(0, 0, A[0], A[1], B[0], B[1]); }));
+}
+
 // Avalia operação: ponto central + raio (m) + altura (ft) + perfil
 // Se "poligono" for informado, a área de voo é o polígono (lat/lon = centro do polígono; raio é ignorado).
 function avaliar(lat, lon, raio, alturaFt, perfilId, poligono) {
@@ -218,7 +225,10 @@ function avaliar(lat, lon, raio, alturaFt, perfilId, poligono) {
     const [cx, cy] = toXY(ad.lat0, ad.lon0, lat, lon);
     const dARP = Math.hypot(cx, cy);
     if (dARP > (ad.tipo === 'HP' ? 8000 : 20000) + raio) continue;
-    if (ad.incompleto) { res.push({ ad, dARP, incompleto: true, status: dARP < 8000 ? 'indef' : 'fora' }); continue; }
+    if (ad.incompleto) { // sem cabeceiras: vale a menor distância entre a ÁREA de voo e o aeródromo, não a do centro (v32)
+      const dArea = ehPoli ? distanciaPoligono(ad.lat0, ad.lon0, poligono) : Math.max(0, dARP - raio);
+      res.push({ ad, dARP, dArea, incompleto: true, status: dArea < 8000 ? 'indef' : 'fora' }); continue;
+    }
     const col = colunaDe(ad, perfilId);
     // círculo e polígono: contorno a cada ≤ 5 m + grade no interior (v23; até a v22 o círculo usava só 2 anéis de 24 pontos)
     const pts = [[cx, cy]];

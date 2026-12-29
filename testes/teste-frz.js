@@ -13,6 +13,18 @@ function ponto(s, l) {
   return f.fromXY(sm.lat0, sm.lon0, A[0] + ux * s - uy * l, A[1] + uy * s + ux * l);
 }
 
+// SJRG (sem cabeceiras): vale a distância da ÁREA de voo ao aeródromo, não a do centro (v32)
+{ const rg = f.AERODROMOS.find(a => a.id === 'SJRG'), em = (x, y) => f.fromXY(rg.lat0, rg.lon0, x, y);
+  const st = (c, raio, poli) => (f.avaliar(c[0], c[1], raio, 100, 'padrao', poli).find(r => r.ad.id === 'SJRG') || { status: 'longe' }).status;
+  assert.strictEqual(st(em(0, -8500), 0), 'fora'); assert.strictEqual(st(em(0, -8500), 400), 'fora');
+  assert.strictEqual(st(em(0, -8500), 600), 'indef'); assert.strictEqual(st(em(0, -8500), 8600), 'indef'); assert.strictEqual(st(em(0, -7900), 0), 'indef');
+  assert.strictEqual(st(em(0, -21000), 14000), 'indef');
+  const ret = (x0, y0, x1, y1) => [em(x0, y0), em(x1, y0), em(x1, y1), em(x0, y1)];
+  assert.strictEqual(st([0, 0], 0, ret(-1000, -20000, 1000, 1000)), 'indef');   // aeródromo dentro da área
+  assert.strictEqual(st([0, 0], 0, ret(-9000, -12000, 9000, -7000)), 'indef');  // só o lado chega perto; pontas e centro longe
+  assert.strictEqual(st([0, 0], 0, ret(-1000, -12000, 1000, -8500)), 'fora');
+  console.log('1/1 teste da área de voo no SJRG OK'); }
+
 const casos = [
   // [s, l, altura ft, zona, setor, status esperado]
   [2000, 0,   10, 'ZAD', 'F', 'dentro'],

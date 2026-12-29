@@ -144,7 +144,7 @@
 <header>
   <h1>Verificador FRZ e Áreas Restritas – RS</h1>
   <span class="sub">Consulta rápida: o voo do drone entra em Zona de Restrição de Voo? Precisa de Termo de Coordenação?</span>
-  <span class="ver">v31 · 28/12/2026</span>
+  <span class="ver">v32 · 28/12/2026</span>
 </header>
 <div id="avisoAIP" role="status" style="display:none"></div>
 
@@ -195,6 +195,7 @@
           <div class="hint">0 = só o ponto</div>
         </div>
       </div>
+      <div class="err" id="errAlt"></div>
 
       <label for="perfil">Tipo de operação</label>
       <select id="perfil">
@@ -306,9 +307,9 @@
   </section>
 </main>
 
-<script src="eac-rs.js?v=31"></script>
-<script src="frz.js?v=31"></script>
-<script src="termo.js?v=31"></script>
+<script src="eac-rs.js?v=32"></script>
+<script src="frz.js?v=32"></script>
+<script src="termo.js?v=32"></script>
 <script>
 const $ = id => document.getElementById(id);
 const COR = ['#b3261e','#e5483f','#f08c2a','#f2d03b','#8ccbe8'];
@@ -478,7 +479,7 @@ function adicionarVertice(lat, lon){ previaTermo = null;
 function verificar(){
   previaTermo = null; // o mapa passa a mostrar o voo verificado
   if(!aplicandoTermo) limparResumoTermo(); // mudou algum dado à mão: a lista de voos do Termo deixa de valer
-  $('errCoord').textContent = ''; $('errPoli').textContent = '';
+  $('errCoord').textContent = ''; $('errPoli').textContent = ''; $('errAlt').textContent = '';
   let c, raio, poli = null, areaKm2;
   if(formato === 'poli'){
     const v = lerVertices();
@@ -497,8 +498,15 @@ function verificar(){
     areaKm2 = Math.PI * raio * raio / 1e6;
   }
   const alt = altEmFt();
-  const perfilId = $('perfil').value;
   estado.lat = c.lat; estado.lon = c.lon; estado.centro = [c.lat, c.lon]; estado.poli = poli;
+  // campo vazio não pode virar zero: a 0 ft quase nada entra em FRZ e o resultado sairia errado (v32)
+  const falta = !(alt > 0) ? 'Informe a altura máxima (maior que zero).' : !poli && !(parseFloat($('raio').value) >= 0) ? 'Informe o raio da área (0 = só o ponto).' : '';
+  if(falta){
+    $('errAlt').textContent = falta; estado.veredito = null;
+    $('out').innerHTML = `<div class="empty">${falta} Depois clique em <b>Verificar</b>.</div>`;
+    desenhar(); return;
+  }
+  const perfilId = $('perfil').value;
   const res = avaliar(c.lat, c.lon, raio, alt, perfilId, poli);
 
   const eacTodas = avaliarEAC(c.lat, c.lon, raio, alt, poli);
@@ -560,7 +568,7 @@ function verificar(){
   if(poli && pontasFinas(poli).length) warns.push('<b>Pontos fora de sequência?</b> No mapa, em laranja: ' + textoPontas(poli) + '. Confira a ordem dos pontos. Se a área for assim mesmo, desconsidere este aviso.');
   { const e = emendaAIP(EAC_FONTE, new Date()); if(e && e.estado === 'vencida') warns.push(`<b>Áreas P/R/D podem estar desatualizadas:</b> os dados são da emenda da AIP de ${dataUTC(e.vigente)} e o ciclo mudou em ${dataUTC(e.ultima)}. Confira no SARPAS.`); }
   if(c.assumido) warns.push('Hemisfério não informado: considerei Sul e Oeste. Confira a coordenada.');
-  res.forEach(r => { if(r.ad.obs && r.dARP < 12000) warns.push(`${r.ad.id}: ${r.ad.obs}`); });
+  res.forEach(r => { if(r.ad.obs && (r.dArea ?? r.dARP) < 12000) warns.push(`${r.ad.id}: ${r.ad.obs}`); });
 
   const linhas = res.map(r => {
     if(r.incompleto) return `<tr><td><b>${r.ad.id}</b><br><span class="hint">${r.ad.cidade}</span></td><td class="num">${fmtN(r.dARP)} m</td><td colspan="2">Dados incompletos (sem cabeceiras)</td><td><span class="tag indef">${r.status==='indef'?'Indefinido':'Longe'}</span></td></tr>`;
@@ -949,7 +957,7 @@ $('limpar').addEventListener('click', () => {
   fecharTermo(); limparResumoTermo(); $('tCola').value = '';
   $('coord').value = ''; $('vertices').value = ''; $('gpsInfoCirc').textContent = ''; $('gpsInfoPoli').textContent = ''; if(marcaGps && mapa){ mapa.removeLayer(marcaGps); marcaGps = null; } $('errPoli').textContent = ''; estado.poli = null;
   $('alt').value = 0; dicaAlt();
-  $('raio').value = 0;
+  $('raio').value = 0; $('errAlt').textContent = '';
   $('inicio').value = '';
   const mudouPerfil = $('perfil').value !== 'recreativa';
   $('perfil').value = 'recreativa';
@@ -1197,7 +1205,8 @@ function mostrarPontoTermo(i){
 
 $('escala').addEventListener('change', desenhar);
 $('perfil').addEventListener('change', () => { if(mapa) atualizarFRZ(); if(estado.lat!==null) verificar(); else desenhar(); });
-$('alt').addEventListener('input', dicaAlt);
+$('alt').addEventListener('input', () => { dicaAlt(); $('errAlt').textContent = ''; });
+$('raio').addEventListener('input', () => { $('errAlt').textContent = ''; });
 // troca de unidade: converte o número que está no campo e lembra a escolha neste navegador
 try { if(localStorage.getItem('unidadeAlt') === 'm'){ $('altUn').value = 'm'; $('alt').value = Math.round(ftToM(parseFloat($('alt').value)||0)); } } catch(e){}
 dicaAlt();
